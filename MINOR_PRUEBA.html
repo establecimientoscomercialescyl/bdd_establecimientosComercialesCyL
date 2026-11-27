@@ -3927,7 +3927,7 @@ async function exportPDF(){
     };
 
     /* ---------- Contenido de cada pestaña ---------- */
-    const tabs = ['resumen','territorial','distancias','estudio','comparativa','contacto'];
+    const tabs = ['resumen','territorial','distancias','estudio','contacto'];
     for(const tab of tabs){
       const btn = document.querySelector('.tab-btn[data-tab="'+tab+'"]');
       const name = btn ? (btn.getAttribute('title') || tab) : tab;
@@ -3941,6 +3941,8 @@ async function exportPDF(){
       if(tab==='distancias') els.push($('#kpis-distancias'));
       els = els.concat(Array.from(panel.querySelectorAll('.kpis, .card, .table-card')));
       els = els.filter(e=> e && !els.some(o=> o!==e && o.contains(e)));
+      // Fuera del PDF: listado "Detalle filtrado" (Resumen) y tabla de municipio cabecera (Distancias).
+      els = els.filter(e=> !e.querySelector('#table-body, #dist-table-body'));
       for(const el of els) await card(el);
     }
 
