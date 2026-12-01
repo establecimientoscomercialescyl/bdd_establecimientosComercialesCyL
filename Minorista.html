@@ -3750,6 +3750,8 @@ function pdfPlanBreaks(totalH, maxH, cands, blocks, rowCands){
    montar el índice. */
 /* Qué se deja fuera del informe PDF: pestañas completas y tablas concretas. */
 const PDF_SKIP_TABS = ['comparativa'];
+const PDF_SCALE = 3;          // nitidez de las capturas (2 = más ligero, 3-4 = más nítido)
+const PDF_JPEG_QUALITY = 0.92;
 const PDF_SKIP_TABLES = /^Detalle filtrado/i;   // listado de establecimientos del Resumen general
 
 async function pdfCaptureSection(tab, geom){
@@ -3797,8 +3799,12 @@ async function pdfCaptureSection(tab, geom){
     });
 
     const bg = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() || '#F1F4F8';
+    // Resolución: ~300 ppp en el papel (escala 3). Si la pestaña es muy alta se reduce
+    // lo justo para no pasar el límite de tamaño de lienzo del navegador.
+    const capScale = Math.max(1.5, Math.min(PDF_SCALE, 14500/mainRect.height,
+      Math.sqrt(110e6/(mainRect.width*mainRect.height))));
     const canvas = await html2canvas(main, {
-      scale:1.5, useCORS:true, backgroundColor:bg, logging:false,
+      scale:capScale, useCORS:true, backgroundColor:bg, logging:false,
       windowWidth: document.documentElement.clientWidth
     });
 
@@ -3820,7 +3826,7 @@ async function pdfCaptureSection(tab, geom){
       const ctx = tmp.getContext('2d');
       ctx.fillStyle = bg; ctx.fillRect(0,0,tmp.width,tmp.height);
       ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
-      slices.push({ url: tmp.toDataURL('image/jpeg', 0.9), hMm: (y1-y0)*mmPerPx });
+      slices.push({ url: tmp.toDataURL('image/jpeg', PDF_JPEG_QUALITY), hMm: (y1-y0)*mmPerPx });
       tmp.width = tmp.height = 0;
     }
     canvas.width = canvas.height = 0;
