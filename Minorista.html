@@ -562,10 +562,36 @@
   .modal-foot a{ font-size:12.5px; font-weight:600; color:var(--blue); text-decoration:none; }
   .modal-foot a:hover{ text-decoration:underline; }
 
+  /* ---------- Informe PDF ---------- */
+  .pdf-overlay{
+    position:fixed; inset:0; z-index:2000; background:rgba(8,12,24,.72);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .pdf-overlay[hidden]{ display:none; }
+  .pdf-box{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:26px 30px; width:min(440px,100%); text-align:center; color:var(--text);
+  }
+  .pdf-box h3{ margin:0 0 6px; font-size:16px; font-weight:600; }
+  .pdf-box p{ margin:0 0 14px; font-size:13px; color:var(--text-mute); min-height:1.3em; }
+  .pdf-track{ height:6px; border-radius:100px; background:var(--card-2); overflow:hidden; }
+  .pdf-bar{ height:100%; width:0; background:var(--blue); transition:width .25s; }
+  .pdf-capture .leaflet-control-container{ display:none !important; }
+  .pdf-capture .filters-foot .link-btn{ visibility:hidden; }
+  .pdf-capture *{ transition:none !important; }
+
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
 </style>
 </head>
 <body>
+
+<div class="pdf-overlay" id="pdf-overlay" hidden>
+  <div class="pdf-box">
+    <h3>Generando informe PDF</h3>
+    <p id="pdf-msg">Preparando…</p>
+    <div class="pdf-track"><div class="pdf-bar" id="pdf-bar"></div></div>
+  </div>
+</div>
 
 <div class="app" id="app">
 <aside class="side" id="side">
@@ -604,6 +630,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
         Inicio
       </a>
+      <button class="btn btn-ghost" id="btn-pdf" type="button" title="Exportar un informe PDF con todas las pestañas (con índice)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+        Exportar PDF
+      </button>
       <button class="btn btn-primary" id="btn-datasource" title="Volver a cargar los datos publicados">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         Actualizar datos
@@ -1481,11 +1511,11 @@ function renderKPIs(){
   const kpis = [
     {label:'Establecimientos (filtro)', value: fmt(total), foot: `de ${fmt(r.prov.length)} totales`, icon:'store', bg:'var(--blue-soft)', color:'var(--blue)'},
     {label:'Densidad comercial', value: densidad!==null? densidad.toLocaleString('es-ES',{maximumFractionDigits:1}) : '—', foot:'comercios por 1.000 habitantes', icon:'grid', bg:'var(--teal-soft)', color:'var(--teal)'},
-    {label:'Habitantes por comercio', value: habPorComercio!==null? fmt(Math.round(habPorComercio)) : '—', foot:'pob. representada / establecimientos', icon:'users', bg:'var(--indigo-soft)', color:'var(--indigo)'},
+    {label:'Habitantes por comercio', value: habPorComercio!==null? fmt(Math.round(habPorComercio)) : '—', foot:'población representada / establecimientos', icon:'users', bg:'var(--indigo-soft)', color:'var(--indigo)'},
     {label:'Altas últimos 12 meses', value: fmt(altas12), foot:'sobre el conjunto filtrado', icon:'trend', bg:'var(--green-soft)', color:'var(--green)'},
     {label:'Con email o web', value: total? fmtPct(conContacto/total): '—', foot:'nivel de digitalización', icon:'mail', bg:'var(--orange-soft)', color:'var(--orange)'},
     {label:'Municipios representados', value: fmt(munSeen.size), foot:`de ${fmt(DATA.municipios.length)} municipios`, icon:'map', bg:'var(--pink-soft)', color:'var(--pink)'},
-    {label:'Población', value: fmt(poblacion), foot:'hab.una sola vez por municipio', icon:'population', bg:'var(--purple-soft)', color:'var(--purple)'},
+    {label:'Población de esos municipios', value: fmt(poblacion), foot:'habitantes contados una sola vez por municipio', icon:'population', bg:'var(--purple-soft)', color:'var(--purple)'},
   ];
 
   $('#kpis').innerHTML = kpis.map(k=>`
@@ -3569,6 +3599,7 @@ function bindEvents(){
 
   $('#btn-theme').addEventListener('click', toggleTheme);
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+  $('#btn-pdf').addEventListener('click', exportPdfReport);
 
   $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
 
@@ -3640,6 +3671,330 @@ function bindEvents(){
 }
 
 function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
+
+/* ============ Informe PDF (todas las pestañas, con portada e índice) ============ */
+/* Carga jsPDF y html2canvas bajo demanda (solo al pulsar "Exportar PDF"). */
+function ensurePdfLibs(){
+  if(!window.__pdfLibsReady){
+    window.__pdfLibsReady = Promise.all([
+      loadScriptWithFallback([
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'
+      ], 'jspdf'),
+      loadScriptWithFallback([
+        'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+        'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+        'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+      ], 'html2canvas')
+    ]).catch(err=>{ window.__pdfLibsReady = null; throw err; });
+  }
+  return window.__pdfLibsReady;
+}
+
+const pdfSleep = ms => new Promise(r=> setTimeout(r, ms));
+function pdfSetProgress(msg, frac){
+  $('#pdf-msg').textContent = msg;
+  $('#pdf-bar').style.width = Math.round(Math.max(0, Math.min(1, frac))*100)+'%';
+}
+/* Las fuentes estándar de PDF solo admiten Latin-1: se normalizan los pocos
+   símbolos fuera de ese rango (guiones largos, comillas tipográficas...). */
+function pdfTxt(t){
+  return String(t==null?'':t).replace(/\s+/g,' ').trim()
+    .replace(/[\u2013\u2014]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
+    .replace(/\u2026/g,'...').replace(/\u2265/g,'>=').replace(/\u2264/g,'<=')
+    .replace(/[^\x20-\xFF]/g,'');
+}
+/* Espera a que acaben las animaciones de los gráficos y a que los mapas
+   (Leaflet) terminen de cargar sus teselas. */
+async function pdfWaitPanelReady(){
+  await pdfSleep(1300);
+  const t0 = Date.now();
+  while(Date.now()-t0 < 3500){
+    const loading = Array.from(document.querySelectorAll('.leaflet-tile-loading')).some(el=> el.offsetParent!==null);
+    if(!loading) break;
+    await pdfSleep(250);
+  }
+  await pdfSleep(150);
+}
+
+/* Reparte una captura larga en páginas sin cortar tarjetas por la mitad:
+   solo corta en huecos entre bloques (si un bloque es más alto que una página,
+   no queda más remedio que partirlo). */
+function pdfPlanBreaks(totalH, maxH, cands, blocks, rowCands){
+  const valid = y => !blocks.some(b=> b.t < y-1 && b.b > y+1);
+  const cs = cands.filter(y=> y>0 && y<totalH && valid(y)).sort((a,b)=>a-b);
+  const breaks = [0];
+  let start = 0;
+  while(totalH - start > maxH + 1){
+    const limit = start + maxH, minFill = start + maxH*0.35;
+    let pick = null;
+    for(let k=cs.length-1; k>=0; k--){
+      if(cs[k] <= limit && cs[k] > minFill){ pick = cs[k]; break; }
+    }
+    if(pick===null && rowCands){
+      for(let k=rowCands.length-1; k>=0; k--){
+        if(rowCands[k] <= limit && rowCands[k] > minFill){ pick = rowCands[k]; break; }
+      }
+    }
+    if(pick===null) pick = limit;
+    breaks.push(pick);
+    start = pick;
+  }
+  breaks.push(totalH);
+  return breaks;
+}
+
+/* Captura la pestaña visible (filtros + indicadores + contenido) como imagen
+   y la trocea en páginas. Devuelve también los títulos de sus bloques para
+   montar el índice. */
+async function pdfCaptureSection(tab, geom){
+  const main = document.querySelector('main');
+  const panel = document.getElementById('tab-'+tab.id);
+
+  // Las tablas con scroll interno (y pocas filas) se muestran enteras en el informe.
+  const restore = [];
+  panel.querySelectorAll('.table-scroll').forEach(sc=>{
+    if(sc.closest('.dist-layout')) return;
+    if(sc.querySelectorAll('tbody tr').length > 80) return;
+    restore.push([sc, sc.style.maxHeight, sc.style.overflow]);
+    sc.style.maxHeight = 'none'; sc.style.overflow = 'visible';
+  });
+  try{
+    await pdfSleep(120);
+    const mainRect = main.getBoundingClientRect();
+    const top0 = mainRect.top;
+    const rel = el=>{ const r = el.getBoundingClientRect(); return {t:r.top-top0, b:r.bottom-top0}; };
+    const vis = el=> el.offsetParent !== null;
+
+    const blocks = Array.from(main.querySelectorAll('.card, .table-card, .kpi, .filters')).filter(vis).map(rel);
+    const cands = blocks.map(b=> b.b+1)
+      .concat(Array.from(main.querySelectorAll('.section-label')).filter(vis).map(el=> rel(el).t-2));
+
+    const heads = [];
+    panel.querySelectorAll('.section-label, h3').forEach(h=>{
+      if(!vis(h)) return;
+      const hc = h.cloneNode(true);
+      hc.querySelectorAll('button, svg, a.btn, select, input').forEach(n=> n.remove());
+      const title = pdfTxt(hc.textContent);
+      if(!title || title==='-' || heads.some(x=> x.title===title)) return;
+      heads.push({title, y: rel(h).t});
+    });
+
+    const bg = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim() || '#F1F4F8';
+    const canvas = await html2canvas(main, {
+      scale:1.5, useCORS:true, backgroundColor:bg, logging:false,
+      windowWidth: document.documentElement.clientWidth
+    });
+
+    const mmPerPx = geom.contentW / mainRect.width;
+    const maxH = geom.contentH / mmPerPx;
+    const rowCands = Array.from(main.querySelectorAll('tbody tr')).filter(vis).map(el=> rel(el).b+0.5)
+      .filter(y=> !isNaN(y)).sort((a,b)=>a-b);
+    // Altura útil: hasta el último bloque (sin el relleno inferior de la página)
+    const usedH = blocks.length ? Math.min(mainRect.height, Math.max(...blocks.map(b=> b.b)) + 14) : mainRect.height;
+    const breaks = pdfPlanBreaks(usedH, maxH, cands, blocks, rowCands);
+    const ratio = canvas.width / mainRect.width;
+    const slices = [];
+    for(let i=0;i<breaks.length-1;i++){
+      const y0 = breaks[i], y1 = breaks[i+1];
+      const sy = Math.round(y0*ratio);
+      const sh = Math.max(1, Math.min(canvas.height - sy, Math.round((y1-y0)*ratio)));
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width; tmp.height = sh;
+      const ctx = tmp.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0,0,tmp.width,tmp.height);
+      ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
+      slices.push({ url: tmp.toDataURL('image/jpeg', 0.9), hMm: (y1-y0)*mmPerPx });
+      tmp.width = tmp.height = 0;
+    }
+    canvas.width = canvas.height = 0;
+    heads.forEach(h=>{
+      let k = 0;
+      while(k < breaks.length-2 && h.y >= breaks[k+1]) k++;
+      h.slice = k;
+    });
+    return { id:tab.id, title:tab.title, slices, heads };
+  } finally {
+    restore.forEach(([sc,mh,ov])=>{ sc.style.maxHeight = mh; sc.style.overflow = ov; });
+  }
+}
+
+async function exportPdfReport(){
+  if(window.__pdfBusy) return;
+  if(typeof DATA === 'undefined' || !DATA){ alert('Aún no hay datos cargados.'); return; }
+  window.__pdfBusy = true;
+  const overlay = $('#pdf-overlay'), root = document.documentElement, appEl = $('#app'), btn = $('#btn-pdf');
+  const prevTab = CURRENT_TAB;
+  const prevTheme = root.getAttribute('data-theme')==='light' ? 'light' : 'dark';
+  const wasCol = appEl.classList.contains('col');
+  const prevScroll = window.scrollY;
+  btn.disabled = true;
+  overlay.hidden = false;
+  pdfSetProgress('Preparando el informe...', 0.02);
+  try{
+    await ensurePdfLibs();
+    const filterRows = getFilterSummaryRows().filter(r=> r[0] !== 'Fecha de exportación');
+    const tabs = Array.from(document.querySelectorAll('.tab-btn')).map(b=>({
+      id: b.dataset.tab, title: b.getAttribute('title') || b.textContent.trim()
+    }));
+
+    // Medidas de página (A4 apaisado, mm)
+    const W = 297, H = 210, M = 10;
+    const geom = { contentW: W-2*M, contentH: H-16-12 };
+
+    // Para el informe: tema claro y menú plegado (más ancho útil y mismo aspecto siempre)
+    root.classList.add('pdf-capture');
+    appEl.classList.add('col');
+    if(prevTheme !== 'light') applyTheme('light', true);
+
+    const sections = [];
+    for(let i=0;i<tabs.length;i++){
+      pdfSetProgress(`Capturando «${tabs[i].title}» (${i+1} de ${tabs.length})...`, 0.05 + 0.75*i/tabs.length);
+      switchTab(tabs[i].id);
+      window.scrollTo(0,0);
+      await pdfWaitPanelReady();
+      sections.push(await pdfCaptureSection(tabs[i], geom));
+    }
+
+    pdfSetProgress('Montando el PDF...', 0.85);
+    await pdfSleep(30);
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+
+    // Índice: una línea por pestaña y por bloque dentro de cada pestaña
+    const tocLines = [];
+    sections.forEach(sec=>{
+      tocLines.push({ lvl:1, text:sec.title, sec, slice:0 });
+      sec.heads.forEach(h=> tocLines.push({ lvl:2, text:h.title, sec, slice:h.slice }));
+    });
+    const LINE = 5.6, TOC_TOP = 34, COL_W = 133, COL_GAP = 11;
+    const perCol = Math.floor((H - TOC_TOP - 14) / LINE);
+    const perTocPage = perCol * 2;
+    const tocPages = Math.max(1, Math.ceil(tocLines.length / perTocPage));
+
+    // Número de página donde empieza cada sección (1 = portada, luego índice, luego contenido)
+    let next = 2 + tocPages;
+    sections.forEach(sec=>{ sec.startPage = next; next += sec.slices.length; });
+    const totalPages = next - 1;
+
+    // Páginas: portada (ya existe), índice (en blanco por ahora) y contenido
+    for(let i=0;i<tocPages;i++) doc.addPage();
+    sections.forEach(sec=>{
+      sec.slices.forEach((sl, i)=>{
+        doc.addPage();
+        doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120);
+        doc.text('Panel de Comercio · Castilla y León', M, 9);
+        doc.text(pdfTxt(sec.title + (sec.slices.length>1 ? ` (${i+1}/${sec.slices.length})` : '')), W-M, 9, { align:'right' });
+        doc.setDrawColor(210); doc.setLineWidth(0.2); doc.line(M, 11.5, W-M, 11.5);
+        doc.addImage(sl.url, 'JPEG', M, 16, geom.contentW, sl.hMm, undefined, 'FAST');
+      });
+    });
+
+    // Portada
+    doc.setPage(1);
+    doc.setFillColor(13,21,38); doc.rect(0, 0, W, 78, 'F');
+    doc.setFillColor(59,130,246); doc.rect(0, 78, W, 1.6, 'F');
+    doc.setTextColor(127,160,230); doc.setFont('helvetica','normal'); doc.setFontSize(10);
+    doc.text('REGISTRO DE ESTABLECIMIENTOS COMERCIALES', M+6, 30);
+    doc.setTextColor(255); doc.setFont('helvetica','bold'); doc.setFontSize(28);
+    doc.text('Panel de Comercio · Castilla y León', M+6, 44);
+    doc.setFont('helvetica','normal'); doc.setFontSize(13); doc.setTextColor(200,210,235);
+    doc.text('Informe con el contenido de todas las pestañas', M+6, 55);
+    doc.setFontSize(10); doc.setTextColor(150,165,200);
+    const metaTxt = pdfTxt(`Generado el ${new Date().toLocaleString('es-ES')} · ${fmt(DATA.meta.n)} registros` +
+      (DATA.meta.generado ? ` · datos del ${DATA.meta.generado}` : ''));
+    doc.text(metaTxt, M+6, 66);
+
+    let y = 98;
+    doc.setTextColor(30,39,51); doc.setFont('helvetica','bold'); doc.setFontSize(12);
+    doc.text('Filtros aplicados', M+6, y); y += 3;
+    doc.setDrawColor(59,130,246); doc.setLineWidth(0.5); doc.line(M+6, y, M+46, y); y += 7;
+    doc.setFontSize(10);
+    filterRows.forEach(([k,v])=>{
+      if(y > H-34) return;
+      doc.setFont('helvetica','bold'); doc.setTextColor(90,100,115); doc.text(pdfTxt(k), M+6, y);
+      doc.setFont('helvetica','normal'); doc.setTextColor(30,39,51);
+      let lines = doc.splitTextToSize(pdfTxt(v), 190);
+      if(lines.length > 3){ lines = lines.slice(0,3); lines[2] = lines[2].replace(/.{0,3}$/,'') + '...'; }
+      doc.text(lines, M+62, y);
+      y += Math.max(6.2, lines.length*4.6 + 1.6);
+    });
+    doc.setFontSize(8.5); doc.setTextColor(120);
+    const note = doc.splitTextToSize('Las pestañas "Estudio de datos" y "Comparativa" se muestran siempre con el estado en "Todos". ' +
+      'Las tablas muy largas muestran sus primeras filas, igual que en pantalla.', W-2*M-12);
+    doc.text(note, M+6, H-22);
+
+    // Índice (dos columnas por página)
+    for(let i=0;i<tocLines.length;i++){
+      const pg = 2 + Math.floor(i / perTocPage), idx = i % perTocPage;
+      const col = Math.floor(idx / perCol), row = idx % perCol;
+      doc.setPage(pg);
+      if(idx === 0){
+        doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(30,39,51);
+        doc.text(pg===2 ? 'Índice' : 'Índice (continuación)', M, 24);
+        doc.setDrawColor(59,130,246); doc.setLineWidth(0.6); doc.line(M, 27.5, M+22, 27.5);
+      }
+      const ln = tocLines[i];
+      const yy = TOC_TOP + row*LINE;
+      const target = ln.sec.startPage + ln.slice;
+      const colX = M + col*(COL_W + COL_GAP);
+      const x0 = colX + (ln.lvl===1 ? 1 : 7);
+      const numX = colX + COL_W - 1;
+      doc.setFont('helvetica', ln.lvl===1 ? 'bold' : 'normal');
+      doc.setFontSize(ln.lvl===1 ? 10.5 : 9);
+      if(ln.lvl===1) doc.setTextColor(30,39,51); else doc.setTextColor(85,95,110);
+      let txt = pdfTxt(ln.text);
+      const maxW = (numX - x0) - 16;
+      if(doc.getTextWidth(txt) > maxW){
+        while(txt.length>4 && doc.getTextWidth(txt+'...') > maxW) txt = txt.slice(0,-1);
+        txt = txt.trim()+'...';
+      }
+      doc.text(txt, x0, yy);
+      const tw = doc.getTextWidth(txt);
+      doc.setDrawColor(190); doc.setLineWidth(0.2); doc.setLineDash([0.4,1.2], 0);
+      doc.line(x0+tw+2, yy-0.8, numX-8, yy-0.8);
+      doc.setLineDash([]);
+      doc.text(String(target), numX, yy, { align:'right' });
+      doc.link(colX, yy-4, COL_W, LINE, { pageNumber: target });
+    }
+
+    // Pie de página (páginas 2 en adelante)
+    const stamp = new Date().toLocaleDateString('es-ES');
+    for(let pg=2; pg<=totalPages; pg++){
+      doc.setPage(pg);
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(120);
+      doc.text('Informe generado el ' + stamp, M, H-6);
+      doc.text(`Página ${pg} de ${totalPages}`, W-M, H-6, { align:'right' });
+    }
+
+    // Marcadores (panel de índice del visor de PDF)
+    if(doc.outline){
+      doc.outline.add(null, 'Portada', { pageNumber:1 });
+      doc.outline.add(null, 'Índice', { pageNumber:2 });
+      sections.forEach(sec=>{
+        const node = doc.outline.add(null, pdfTxt(sec.title), { pageNumber: sec.startPage });
+        sec.heads.forEach(h=> doc.outline.add(node, h.title, { pageNumber: sec.startPage + h.slice }));
+      });
+    }
+
+    pdfSetProgress('Descargando...', 0.97);
+    doc.save('Informe_Panel_Comercio_CyL_' + new Date().toISOString().slice(0,10) + '.pdf');
+  }catch(err){
+    console.error(err);
+    alert('No se pudo generar el PDF: ' + (err && err.message ? err.message : err));
+  }finally{
+    root.classList.remove('pdf-capture');
+    appEl.classList.toggle('col', wasCol);
+    if(prevTheme !== 'light') applyTheme(prevTheme, true);
+    switchTab(prevTab);
+    window.scrollTo(0, prevScroll);
+    overlay.hidden = true;
+    btn.disabled = false;
+    window.__pdfBusy = false;
+    setTimeout(()=> window.dispatchEvent(new Event('resize')), 60);
+  }
+}
 
 /* ============ Tema claro/oscuro ============ */
 const THEME_KEY = 'panel-comercio-cyl-theme';
