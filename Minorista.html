@@ -3748,12 +3748,27 @@ function pdfPlanBreaks(totalH, maxH, cands, blocks, rowCands){
 /* Captura la pestaña visible (filtros + indicadores + contenido) como imagen
    y la trocea en páginas. Devuelve también los títulos de sus bloques para
    montar el índice. */
+/* Qué se deja fuera del informe PDF: pestañas completas y tablas concretas. */
+const PDF_SKIP_TABS = ['comparativa'];
+const PDF_SKIP_TABLES = /^Detalle filtrado/i;   // listado de establecimientos del Resumen general
+
 async function pdfCaptureSection(tab, geom){
   const main = document.querySelector('main');
   const panel = document.getElementById('tab-'+tab.id);
 
   // Las tablas con scroll interno (y pocas filas) se muestran enteras en el informe.
   const restore = [];
+  // Oculta (solo durante la captura) las tablas excluidas y su título de sección
+  const hiddenEls = [];
+  panel.querySelectorAll('.table-card').forEach(tc=>{
+    const h = tc.querySelector('h3');
+    if(h && PDF_SKIP_TABLES.test(h.textContent.trim())){
+      const prev = tc.previousElementSibling;
+      [ (prev && prev.classList.contains('section-label')) ? prev : null, tc ].forEach(el=>{
+        if(el){ hiddenEls.push([el, el.style.display]); el.style.display = 'none'; }
+      });
+    }
+  });
   panel.querySelectorAll('.table-scroll').forEach(sc=>{
     if(sc.closest('.dist-layout')) return;
     if(sc.querySelectorAll('tbody tr').length > 80) return;
@@ -3817,6 +3832,7 @@ async function pdfCaptureSection(tab, geom){
     return { id:tab.id, title:tab.title, slices, heads };
   } finally {
     restore.forEach(([sc,mh,ov])=>{ sc.style.maxHeight = mh; sc.style.overflow = ov; });
+    hiddenEls.forEach(([el,d])=>{ el.style.display = d; });
   }
 }
 
@@ -3837,7 +3853,7 @@ async function exportPdfReport(){
     const filterRows = getFilterSummaryRows().filter(r=> r[0] !== 'Fecha de exportación');
     const tabs = Array.from(document.querySelectorAll('.tab-btn')).map(b=>({
       id: b.dataset.tab, title: b.getAttribute('title') || b.textContent.trim()
-    }));
+    })).filter(t=> !PDF_SKIP_TABS.includes(t.id));
 
     // Medidas de página (A4 apaisado, mm)
     const W = 297, H = 210, M = 10;
@@ -3921,7 +3937,7 @@ async function exportPdfReport(){
       y += Math.max(6.2, lines.length*4.6 + 1.6);
     });
     doc.setFontSize(8.5); doc.setTextColor(120);
-    const note = doc.splitTextToSize('Las pestañas "Estudio de datos" y "Comparativa" se muestran siempre con el estado en "Todos". ' +
+    const note = doc.splitTextToSize('La pestaña "Estudio de datos" se muestra siempre con el estado en "Todos". ' +
       'Las tablas muy largas muestran sus primeras filas, igual que en pantalla.', W-2*M-12);
     doc.text(note, M+6, H-22);
 
