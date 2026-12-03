@@ -115,6 +115,13 @@ tbody tr:hover{background:var(--card-2)}.num{text-align:right}
 .map-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .empty-state-banner{background:var(--card);border:1px dashed var(--border);border-radius:var(--radius);padding:48px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--text-mute);margin-bottom:16px}
 .empty-state-banner[hidden]{display:none}.empty-state-banner h3{margin:0;color:var(--text);font-size:19px}.empty-state-banner p{margin:0;font-size:13.5px;max-width:460px}
+dialog{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);padding:20px 22px;width:min(420px,92vw);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 8px;font-size:16px}dialog p{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--text-mute)}
+dialog .opt{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:6px 0;cursor:pointer}dialog .opt small{color:var(--text-mute)}
+dialog .opt input{accent-color:var(--accent)}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#btn-pdf:disabled,#reload:disabled{opacity:.6;cursor:progress}
 footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size:12px}
 @media(max-width:700px){.table-head,.pager{padding-left:14px;padding-right:14px}thead th,tbody td{padding-left:12px;padding-right:12px}}
 </style>
@@ -145,6 +152,9 @@ footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size
         <svg id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.4M12 19.1v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg>
         <span id="theme-label">Modo claro</span>
+      </button>
+      <button class="btn btn-ghost" id="btn-pdf" type="button" title="Exportar un informe en PDF con el resumen y el mapa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span id="pdf-label">Exportar PDF</span>
       </button>
       <button class="btn btn-primary" id="reload" title="Volver a pedir los datos a Google Sheets">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Actualizar datos
@@ -207,6 +217,14 @@ footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size
 </div>
 </div>
 
+<dialog id="pdfDlg">
+  <h3>Exportar informe en PDF</h3>
+  <p>Incluye las pestañas <b>Resumen general</b> y <b>Mapa</b>, con los filtros que tienes ahora. El listado no se incluye. El PDF lleva portada, índice con enlaces y marcadores.</p>
+  <label class="opt"><input type="radio" name="pdfTheme" value="light" checked> Tema claro <small>(recomendado para imprimir)</small></label>
+  <label class="opt"><input type="radio" name="pdfTheme" value="current"> Tema actual</label>
+  <div class="dlg-actions"><button class="btn btn-outline" id="pdfCancel" type="button">Cancelar</button><button class="btn btn-primary" id="pdfGo" type="button">Generar PDF</button></div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -221,7 +239,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const nq=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sortCmp=(a,b)=>String(a).localeCompare(String(b),'es',{sensitivity:'base',numeric:true});
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-let DATA=[],P=[],LASTD=[],LIST=[],PG=0,charts={},map,lay,dirtyMap=true,LASTTS='';
+let DATA=[],P=[],LASTD=[],LIST=[],PG=0,charts={},map,lay,dirtyMap=true,LASTTS='',tl;
 
 function pd(v){if(!v)return null;const s=String(v).trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(m)return new Date(+m[1],m[2]-1,+m[3]);m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);return m?new Date(+m[3],m[2]-1,+m[1]):null}
@@ -336,11 +354,11 @@ function tprov(d){const g={};d.forEach(r=>{const o=g[r.prov]??={t:0,a:0,m:new Ma
     return `<tr><td>${esc(p)}</td><td class="num">${fmt(o.t)}</td><td class="num">${fmt(o.a)}</td><td class="num">${fmt(o.t-o.a)}</td><td class="num">${fmt(o.m.size)}</td><td class="num">${fmt(h)}</td><td class="num">${h?(o.a/h*1000).toFixed(1).replace('.',','):'–'}</td></tr>`}).join('')+'</tbody>'}
 
 function mapR(){if(!map){map=L.map('map',{preferCanvas:true}).setView([41.65,-4.7],7);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);lay=L.layerGroup().addTo(map)}
+  tl=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',crossOrigin:true}).addTo(map);lay=L.layerGroup().addTo(map)}
   map.invalidateSize();if(!dirtyMap)return;dirtyMap=false;lay.clearLayers();const pts=LASTD.filter(r=>r.lat);
   pts.forEach(r=>L.circleMarker([r.lat,r.lng],{radius:4,weight:.6,color:'#fff',fillColor:r.act?C[0]:C[2],fillOpacity:.85})
     .bindPopup(`<b>${esc(r.nombre_comercial)}</b><br>${esc(r.mun)} · ${esc(r.sec)}`).addTo(lay));
-  if(pts.length)map.fitBounds(pts.map(r=>[r.lat,r.lng]),{padding:[20,20],maxZoom:12})}
+  if(pts.length)map.fitBounds(pts.map(r=>[r.lat,r.lng]),{padding:[20,20],maxZoom:12,animate:false})}
 
 function list(){const n=LIST.length,pages=Math.max(1,Math.ceil(n/PS));PG=Math.min(PG,pages-1);const s=LIST.slice(PG*PS,PG*PS+PS);
   $('tList').innerHTML='<thead><tr><th>Nombre comercial</th><th>Sector</th><th>CNAE</th><th>Municipio</th><th>Provincia</th><th>Estado</th><th>Alta</th></tr></thead><tbody>'+
@@ -364,6 +382,113 @@ $('prev').onclick=()=>{PG--;list()};$('next').onclick=()=>{PG++;list()};
 $('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',h=['nombre_comercial','sector_comercial','cnae','direccion','c_p','municipio','provincia','estado','fecha_alta','fecha_baja'];
   const rows=LIST.map(r=>[r.nombre_comercial,r.sec,r.cn,r.direccion,r.c_p,r.mun,r.prov,r.act?'Activo':'De baja',r.fecha_alta,r.fecha_baja].map(q).join(';'));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+h.join(';')+'\n'+rows.join('\n')],{type:'text/csv'}));a.download='servicios_proximidad.csv';a.click()};
+
+// ---- exportar informe a PDF (portada, índice, Resumen general y Mapa) ----
+const LIBS={pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',h2c:'https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js'};
+const loadJS=src=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.appendChild(e)});
+const libs=async()=>{if(!window.jspdf)await loadJS(LIBS.pdf);if(!window.html2canvas)await loadJS(LIBS.h2c)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rgb=h=>{h=String(h).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+const pdfMsg=t=>{$('pdf-label').textContent=t};
+async function snap(el,scale){const c=await html2canvas(el,{scale,backgroundColor:css('--bg'),useCORS:true,logging:false});return{url:c.toDataURL('image/png'),w:c.width,h:c.height}}
+function filtrosTxt(){const L=[],m=(id,n)=>{const s=[...MS[id].sel];if(s.length)L.push([n,s.length>6?s.slice(0,6).join(', ')+' y '+(s.length-6)+' más':s.join(', ')])};
+  m('fProv','Provincia');m('fMun','Municipio');m('fSec','Sector comercial');m('fCn','CNAE');m('fGen','Género del titular');
+  const e=$('fEst').value;L.push(['Estado',e==='all'?'Todos':e==='1'?'Activos':'De baja']);
+  const mn=$('fMin').value,mx=$('fMax').value;if(mn||mx)L.push(['Habitantes del municipio',(mn||'0')+' a '+(mx||'sin límite')]);
+  if($('fQ').value.trim())L.push(['Búsqueda','"'+$('fQ').value.trim()+'"']);return L}
+// mapa: se compone a mano (teselas + marcadores) para que salga nítido y sin errores de transformaciones
+async function mapImage(){
+  for(let i=0;i<70;i++){if(!tl.isLoading()&&document.querySelector('#map img.leaflet-tile-loaded'))break;await sleep(150)}
+  await sleep(250);
+  const el=$('map'),r=el.getBoundingClientRect(),S=2.5,z=map.getZoom();
+  const draw=tiles=>{const cv=document.createElement('canvas');cv.width=Math.round(r.width*S);cv.height=Math.round(r.height*S);const x=cv.getContext('2d');
+    x.fillStyle=css('--card-2');x.fillRect(0,0,cv.width,cv.height);
+    if(tiles)el.querySelectorAll('img.leaflet-tile').forEach(im=>{const m=im.src.match(/\/(\d+)\/\d+\/\d+\.png/);if(!m||+m[1]!==z||!im.complete||!im.naturalWidth)return;
+      const b=im.getBoundingClientRect();x.drawImage(im,(b.left-r.left)*S,(b.top-r.top)*S,b.width*S+1,b.height*S+1)});
+    LASTD.forEach(p=>{if(!p.lat)return;const q=map.latLngToContainerPoint([p.lat,p.lng]);x.beginPath();x.arc(q.x*S,q.y*S,4*S,0,6.2832);
+      x.fillStyle=p.act?C[0]:C[2];x.globalAlpha=.85;x.fill();x.globalAlpha=1;x.lineWidth=.8*S;x.strokeStyle='#fff';x.stroke()});
+    if(tiles){x.font=(10*S)+'px Inter,sans-serif';x.textAlign='right';const t='© OpenStreetMap',w=x.measureText(t).width;
+      x.fillStyle='rgba(255,255,255,.8)';x.fillRect(cv.width-w-14*S,cv.height-17*S,w+14*S,17*S);x.fillStyle='#333';x.fillText(t,cv.width-7*S,cv.height-5*S)}
+    return cv};
+  let cv=draw(true),url,tiles=true;
+  try{url=cv.toDataURL('image/jpeg',.93)}catch(e){cv=draw(false);tiles=false;url=cv.toDataURL('image/jpeg',.93)}
+  return{url,w:cv.width,h:cv.height,tiles}}
+
+async function exportPDF(theme){
+  if(!DATA.length){alert('Todavía no hay datos cargados.');return}
+  const btn=$('btn-pdf'),root=document.documentElement,prev=root.getAttribute('data-theme')==='light'?'light':'dark',
+    prevTab=(document.querySelector('.tab-btn.active')||{dataset:{}}).dataset.tab||'resumen',oldDPR=Chart.defaults.devicePixelRatio,oldAnim=Chart.defaults.animation;
+  btn.disabled=true;
+  try{
+    pdfMsg('Preparando…');await libs();
+    Chart.defaults.devicePixelRatio=3;Chart.defaults.animation=false;
+    applyTheme(theme==='current'?prev:theme,true);
+    window.scrollTo(0,0);switchTab('resumen');await document.fonts.ready;await sleep(500);
+    const total=filtrosTxt(),nAct=LASTD.length,nCoord=LASTD.filter(r=>r.lat).length;
+    pdfMsg('Capturando resumen…');
+    const kp=await snap($('kpis'),2.5),pieces=[];
+    for(const row of document.querySelectorAll('#tab-resumen > .grid-2')){pieces.push({im:await snap(row,2.5),label:[...row.querySelectorAll('h3')].map(h=>h.textContent).join(' y ')})}
+    const tc=document.querySelector('#tab-resumen .table-card');pieces.push({im:await snap(tc,2),label:tc.querySelector('h3').textContent});
+    pdfMsg('Capturando mapa…');
+    switchTab('mapa');await sleep(400);const mi=await mapImage();
+
+    pdfMsg('Montando PDF…');
+    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});
+    const PW=297,PH=210,M=10,TOP=24,BOT=12,IW=PW-2*M,IH=PH-TOP-BOT,BG=rgb(css('--bg')),TX=rgb(css('--text')),MU=rgb(css('--text-mute')),AC=rgb(css('--accent')),BD=rgb(css('--border'));
+    const paint=()=>{doc.setFillColor(...BG);doc.rect(0,0,PW,PH,'F')},meta={},S1={title:'1. Resumen general',items:[]},S2={title:'2. Mapa',items:[]};
+    let y=TOP;
+    paint();doc.addPage();paint();                       // 1 portada, 2 índice (se rellena al final)
+    const np=S=>{doc.addPage();paint();meta[doc.getNumberOfPages()]=S.title;y=TOP;return doc.getNumberOfPages()};
+    const put=(im,label,S,idx,res=0)=>{let w=IW,h=w*im.h/im.w;const rem=PH-BOT-res-y;
+      if(h>rem){if(rem>=.8*h){const k=rem/h;w*=k;h=rem}else if(y>TOP+.5)np(S)}
+      if(h>IH-res){const k=(IH-res)/h;w*=k;h=IH-res}
+      doc.addImage(im.url,im.url.startsWith('data:image/jpeg')?'JPEG':'PNG',M+(IW-w)/2,y,w,h,undefined,'FAST');
+      if(idx)S.items.push({label,page:doc.getNumberOfPages()});y+=h+4};
+    S1.page=np(S1);put(kp,'Indicadores',S1,true);pieces.forEach(p=>put(p.im,p.label,S1,true));
+    S2.page=np(S2);put(kp,null,S2,false);put(mi,'Mapa de establecimientos',S2,true,11);
+    if(PH-BOT-y<6)np(S2);
+    doc.setFontSize(9.5);doc.setFont('helvetica','normal');
+    doc.setFillColor(...rgb(css('--c1')));doc.circle(M+2,y+1.6,1.5,'F');doc.setTextColor(...TX);doc.text('Activo',M+5.5,y+2.8);
+    doc.setFillColor(...rgb(css('--c3')));doc.circle(M+25,y+1.6,1.5,'F');doc.text('De baja',M+28.5,y+2.8);
+    doc.setTextColor(...MU);doc.text(fmt(nCoord)+' establecimientos con coordenadas, de '+fmt(nAct)+' según los filtros'+(mi.tiles?'':'. Sin mapa base (no se pudieron descargar las teselas).'),PW-M,y+2.8,{align:'right'});
+
+    // portada
+    const now=new Date(),fecha=now.toLocaleString('es-ES',{dateStyle:'long',timeStyle:'short'});
+    doc.setPage(1);doc.setFillColor(...AC);doc.rect(M,34,2,40,'F');
+    doc.setFont('courier','normal');doc.setFontSize(10);doc.setTextColor(...AC);doc.text('REGISTRO DE SERVICIOS DE PROXIMIDAD',M+7,40);
+    doc.setFont('helvetica','bold');doc.setFontSize(30);doc.setTextColor(...TX);doc.text('Panel de Servicios de Proximidad',M+7,56);
+    doc.setFontSize(20);doc.setTextColor(...AC);doc.text('Castilla y León',M+7,67);
+    doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(...MU);
+    doc.text('Informe generado el '+fecha+(LASTTS?'  ·  Datos actualizados: '+new Date(LASTTS).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):''),M+7,76);
+    let cy=96;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TX);doc.text('Establecimientos incluidos: '+fmt(nAct)+' de '+fmt(DATA.length),M,cy);
+    cy+=10;doc.setFontSize(11);doc.text('Filtros aplicados',M,cy);doc.setDrawColor(...BD);doc.line(M,cy+2,PW-M,cy+2);cy+=9;
+    total.forEach(([k,v])=>{doc.setFont('helvetica','bold');doc.setTextColor(...TX);doc.text(k+':',M,cy);doc.setFont('helvetica','normal');doc.setTextColor(...MU);
+      const ls=doc.splitTextToSize(v,PW-M-70);doc.text(ls,M+58,cy);cy+=6*ls.length+1.5});
+
+    // índice
+    doc.setPage(2);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(...TX);doc.text('Índice',M,22);doc.setDrawColor(...AC);doc.setLineWidth(.6);doc.line(M,26,M+22,26);
+    const row=(txt,pg,x,yy,size,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...TX);const t=String(pg),tw=doc.getTextWidth(t),lw=doc.getTextWidth(txt);
+      doc.text(txt,x,yy);doc.text(t,PW-M-tw,yy);const dw=doc.getTextWidth('.'),n=Math.floor((PW-M-tw-3-(x+lw+2))/dw);
+      if(n>0){doc.setTextColor(...MU);doc.text('.'.repeat(n),x+lw+2,yy)}doc.link(x,yy-size*.35,PW-M-x,size*.45,{pageNumber:pg})};
+    let iy=40;[S1,S2].forEach(S=>{row(S.title,S.page,M,iy,13,true);iy+=8;S.items.forEach(it=>{row(it.label,it.page,M+8,iy,11,false);iy+=7});iy+=6});
+
+    // marcadores del PDF
+    doc.outline.add(null,'Portada',{pageNumber:1});doc.outline.add(null,'Índice',{pageNumber:2});
+    [S1,S2].forEach(S=>{const n=doc.outline.add(null,S.title,{pageNumber:S.page});S.items.forEach(it=>doc.outline.add(n,it.label,{pageNumber:it.page}))});
+
+    // cabecera y pie
+    const N=doc.getNumberOfPages();
+    for(let p=2;p<=N;p++){doc.setPage(p);doc.setDrawColor(...BD);doc.setLineWidth(.2);
+      if(meta[p]){doc.setFillColor(...AC);doc.rect(M,9,1.2,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TX);doc.text(meta[p],M+4,15);
+        doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MU);doc.text('Panel de Servicios de Proximidad · Castilla y León',PW-M,15,{align:'right'});doc.line(M,19.5,PW-M,19.5)}
+      doc.line(M,PH-9,PW-M,PH-9);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MU);doc.text(fecha,M,PH-5);doc.text('Página '+p+' de '+N,PW-M,PH-5,{align:'right'})}
+    doc.setProperties({title:'Informe · Servicios de Proximidad · Castilla y León',subject:'Resumen general y mapa',creator:'Panel de Servicios de Proximidad'});
+    doc.save('Servicios_proximidad_informe_'+now.toISOString().slice(0,10)+'.pdf');
+  }catch(e){console.error(e);alert('No se ha podido generar el PDF: '+(e&&e.message||e))}
+  finally{Chart.defaults.devicePixelRatio=oldDPR;Chart.defaults.animation=oldAnim;applyTheme(prev,true);switchTab(prevTab);btn.disabled=false;pdfMsg('Exportar PDF')}}
+$('btn-pdf').onclick=()=>$('pdfDlg').showModal();
+$('pdfCancel').onclick=()=>$('pdfDlg').close();
+$('pdfGo').onclick=()=>{const v=document.querySelector('input[name=pdfTheme]:checked').value;$('pdfDlg').close();exportPDF(v)};
 applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'light':'dark',false);
 load();
 </script>
