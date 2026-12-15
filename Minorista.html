@@ -598,7 +598,8 @@
   .xl-row input{ margin-top:3px; width:16px; height:16px; accent-color:var(--blue); flex:none; }
   .xl-row b{ display:block; font-size:13.5px; font-weight:600; }
   .xl-row small{ display:block; font-size:12px; color:var(--text-mute); margin-top:1px; }
-  .xl-opt{ display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-mute); padding:4px 2px 12px; cursor:pointer; }
+  .xl-opt{ display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-mute); padding:3px 2px 6px; cursor:pointer; }
+  .xl-opt:last-of-type{ padding-bottom:12px; }
   .xl-opt input{ width:15px; height:15px; accent-color:var(--blue); }
   .xl-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .xl-actions .xl-spacer{ flex:1; }
@@ -626,6 +627,7 @@
     <h3 id="xl-title">Exportar a Excel</h3>
     <p class="xl-sub">Elige las pestañas que quieres incluir. Cada una genera sus propias hojas y todas llevan arriba los filtros aplicados.</p>
     <div class="xl-list" id="xl-list"></div>
+    <label class="xl-opt"><input type="checkbox" id="xl-graficos" checked> Incluir los gráficos (como imagen, junto a sus datos)</label>
     <label class="xl-opt"><input type="checkbox" id="xl-listado"> Incluir también el listado completo de establecimientos (hoja “Resumen - Listado”)</label>
     <div class="xl-actions">
       <button type="button" class="link-btn" id="xl-all">Todas</button>
@@ -3114,6 +3116,21 @@ async function downloadExcelWorkbook(tables, filename){
       columns: header.map(h=>({ name: String(h) })),
       rows: dataRows
     });
+    // Gráfico como imagen, a la derecha de la tabla
+    if(t.image){
+      const imgId = wb.addImage({ base64: t.image.data, extension: 'png' });
+      ws.addImage(imgId, { tl:{ col: header.length + 1, row: Math.max(0, startRow-1) }, ext:{ width:t.image.w, height:t.image.h } });
+    }
+    // Mapa de calor: escala de color verde-rojo sobre los valores
+    if(t.heat && dataRows.length && header.length > 1){
+      const colL = n=>{ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+      const good = 'FF63BE7B', mid = 'FFFFEB84', bad = 'FFF8696B';
+      ws.addConditionalFormatting({
+        ref: `B${startRow+1}:${colL(header.length)}${startRow+dataRows.length}`,
+        rules: [{ type:'colorScale', cfvo:[{type:'min'},{type:'percentile',value:50},{type:'max'}],
+                  color:[{argb: t.heat.goodIsHigh ? bad : good},{argb:mid},{argb: t.heat.goodIsHigh ? good : bad}] }]
+      });
+    }
     // Formatos numéricos por columna (si la hoja los trae)
     if(t.formats){
       t.formats.forEach((fm, c)=>{
@@ -3839,25 +3856,47 @@ function xlChartToAOA(canvasId, firstName, valueName){
   return [xlCleanHeader(header), ...rows];
 }
 
+/* Imagen PNG (fondo blanco) de un gráfico de Chart.js, lista para insertar en Excel. */
+function xlChartImage(canvasId){
+  if(typeof Chart==='undefined' || !Chart.getChart) return null;
+  const cv = document.getElementById(canvasId);
+  const ch = cv ? Chart.getChart(cv) : null;
+  if(!ch || !cv.clientWidth) return null;
+  try{ ch.update('none'); }catch(e){}          // dibuja el estado final (sin animación)
+  const tmp = document.createElement('canvas');
+  tmp.width = cv.width; tmp.height = cv.height;
+  const ctx = tmp.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tmp.width, tmp.height);
+  ctx.drawImage(cv, 0, 0);
+  const w = Math.min(620, Math.round(cv.clientWidth));
+  const h = Math.round(w * cv.height / cv.width);
+  return { data: tmp.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''), w, h };
+}
+
 /* Reúne las hojas de una pestaña (hay que estar ya en ella para que esté pintada). */
-function xlCollectTab(id, summaryRows, includeListado){
+function xlCollectTab(id, summaryRows, includeListado, includeCharts){
   const out = [];
-  const add = (title, aoa, formats)=>{
+  const add = (title, aoa, formats, extra)=>{
     if(!aoa || aoa.length < 2) return;
     let fm = formats, data = aoa;
     if(!fm){ const c = xlCoerceAOA(aoa); data = c.aoa; fm = c.formats; }
-    out.push({ title, aoa:data, formats:fm, summaryRows });
+    out.push(Object.assign({ title, aoa:data, formats:fm, summaryRows }, extra || {}));
+  };
+  // Hoja con los datos de un gráfico (+ su imagen si se pidió)
+  const addChart = (title, canvasId, firstName, valueName)=>{
+    const img = includeCharts ? xlChartImage(canvasId) : null;
+    add(title, xlChartToAOA(canvasId, firstName, valueName), undefined, img ? { image: img } : undefined);
   };
   const num = '#,##0', dec1 = '#,##0.0';
 
   if(id==='resumen'){
     add('Resumen - Indicadores', xlKpisToAOA('#kpis'));
-    add('Resumen - Por provincia',   xlChartToAOA('chart-provincia','Provincia','Nº de comercios'));
-    add('Resumen - Titularidad',     xlChartToAOA('chart-sexo','Titularidad','Nº de comercios'));
-    add('Resumen - Altas y bajas',   xlChartToAOA('chart-evolucion','Año'));
-    add('Resumen - Sectores',        xlChartToAOA('chart-sector','Sector','Nº de comercios'));
-    add('Resumen - Categoría',       xlChartToAOA('chart-categoria','Categoría','Nº de comercios'));
-    add('Resumen - Comercios vs pob',xlChartToAOA('chart-scatter','Municipio'));
+    addChart('Resumen - Por provincia',   'chart-provincia','Provincia','Nº de comercios');
+    addChart('Resumen - Titularidad',     'chart-sexo','Titularidad','Nº de comercios');
+    addChart('Resumen - Altas y bajas',   'chart-evolucion','Año');
+    addChart('Resumen - Sectores',        'chart-sector','Sector','Nº de comercios');
+    addChart('Resumen - Categoría',       'chart-categoria','Categoría','Nº de comercios');
+    addChart('Resumen - Comercios vs pob','chart-scatter','Municipio');
     if(includeListado){
       const r = DATA.rows;
       const rows = FILTERED.map(i=>[
@@ -3869,8 +3908,9 @@ function xlCollectTab(id, summaryRows, includeListado){
     }
   }
   if(id==='territorial'){
-    add('Territorial - Mapa de calor', xlTableToAOA(document.querySelector('#heatmap-wrap table'), 'Categoría'));
-    add('Territorial - Por provincia', xlChartToAOA('chart-provincia-pie','Provincia','Nº de comercios'));
+    add('Territorial - Mapa de calor', xlTableToAOA(document.querySelector('#heatmap-wrap table'), 'Categoría'), undefined,
+        includeCharts ? { heat:{ goodIsHigh:false } } : undefined);   // menos hab./comercio = mejor abastecido
+    addChart('Territorial - Por provincia', 'chart-provincia-pie','Provincia','Nº de comercios');
     const pb = document.getElementById('peor-abastecidos-body');
     add('Territorial - Peor abastecidos', xlTableToAOA(pb ? pb.closest('table') : null, 'Municipio'));
   }
@@ -3903,8 +3943,9 @@ function xlCollectTab(id, summaryRows, includeListado){
   }
   if(id==='contacto'){
     add('Contacto - Indicadores', xlKpisToAOA('#kpis-contacto'));
-    add('Contacto - Vías por provincia', xlTableToAOA(document.querySelector('#heatmap-contacto-wrap table'), 'Provincia'));
-    add('Contacto - Ranking', xlChartToAOA('chart-contacto-ranking','Provincia','% con algún dato de contacto'));
+    add('Contacto - Vías por provincia', xlTableToAOA(document.querySelector('#heatmap-contacto-wrap table'), 'Provincia'), undefined,
+        includeCharts ? { heat:{ goodIsHigh:true } } : undefined);
+    addChart('Contacto - Ranking', 'chart-contacto-ranking','Provincia','% con algún dato de contacto');
   }
   return out;
 }
@@ -3918,6 +3959,7 @@ function openXlModal(){
       <span><b>${escapeHtml(title)}</b><small>${escapeHtml(XL_TAB_INFO[id] || '')}</small></span></label>`;
   }).join('');
   $('#xl-listado').checked = false;
+  $('#xl-graficos').checked = true;
   $('#xl-msg').textContent = '';
   $('#xl-go').disabled = false;
   $('#xl-overlay').hidden = false;
@@ -3929,17 +3971,21 @@ async function exportExcelSelected(){
   const ids = Array.from(document.querySelectorAll('.xl-tab:checked')).map(i=> i.value);
   if(!ids.length){ $('#xl-msg').textContent = 'Marca al menos una pestaña.'; return; }
   const includeListado = ids.includes('resumen') && $('#xl-listado').checked;
+  const includeCharts = $('#xl-graficos').checked;
   window.__xlBusy = true;
   $('#xl-go').disabled = true;
   const prevTab = CURRENT_TAB, prevScroll = window.scrollY;
+  const prevTheme = document.documentElement.getAttribute('data-theme')==='light' ? 'light' : 'dark';
   const tables = [];
   try{
+    // Los gráficos se guardan con fondo blanco y textos oscuros (tema claro)
+    if(includeCharts && prevTheme !== 'light') applyTheme('light', true);
     for(let i=0;i<ids.length;i++){
       const t = document.querySelector(`.tab-btn[data-tab="${ids[i]}"]`);
       $('#xl-msg').textContent = `Preparando «${t ? (t.getAttribute('title')||ids[i]) : ids[i]}» (${i+1} de ${ids.length})...`;
       switchTab(ids[i]);
-      await pdfSleep(400);                       // deja que la pestaña termine de pintarse
-      tables.push(...xlCollectTab(ids[i], getFilterSummaryRows(), includeListado));
+      await pdfSleep(includeCharts ? 700 : 400);  // deja que la pestaña termine de pintarse
+      tables.push(...xlCollectTab(ids[i], getFilterSummaryRows(), includeListado, includeCharts));
     }
     if(!tables.length){ $('#xl-msg').textContent = 'No hay datos que exportar en las pestañas elegidas.'; return; }
     $('#xl-msg').textContent = 'Generando el archivo Excel...';
@@ -3950,6 +3996,7 @@ async function exportExcelSelected(){
     console.error(err);
     $('#xl-msg').textContent = 'No se pudo generar el Excel: ' + (err && err.message ? err.message : err);
   }finally{
+    if(includeCharts && prevTheme !== 'light') applyTheme(prevTheme, true);
     switchTab(prevTab);
     window.scrollTo(0, prevScroll);
     window.__xlBusy = false;
