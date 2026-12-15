@@ -576,6 +576,34 @@
   .pdf-box p{ margin:0 0 14px; font-size:13px; color:var(--text-mute); min-height:1.3em; }
   .pdf-track{ height:6px; border-radius:100px; background:var(--card-2); overflow:hidden; }
   .pdf-bar{ height:100%; width:0; background:var(--blue); transition:width .25s; }
+  /* ---------- Exportar a Excel: selector de pestañas ---------- */
+  .xl-overlay{
+    position:fixed; inset:0; z-index:2000; background:rgba(8,12,24,.72);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .xl-overlay[hidden]{ display:none; }
+  .xl-box{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:24px 26px; width:min(520px,100%); color:var(--text);
+    max-height:calc(100vh - 40px); overflow:auto;
+  }
+  .xl-box h3{ margin:0 0 4px; font-size:17px; font-weight:600; }
+  .xl-sub{ margin:0 0 14px; font-size:13px; color:var(--text-mute); }
+  .xl-list{ display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+  .xl-row{
+    display:flex; align-items:flex-start; gap:12px; padding:10px 12px; border:1px solid var(--border);
+    border-radius:10px; background:var(--card-2); cursor:pointer;
+  }
+  .xl-row:hover{ border-color:var(--blue); }
+  .xl-row input{ margin-top:3px; width:16px; height:16px; accent-color:var(--blue); flex:none; }
+  .xl-row b{ display:block; font-size:13.5px; font-weight:600; }
+  .xl-row small{ display:block; font-size:12px; color:var(--text-mute); margin-top:1px; }
+  .xl-opt{ display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-mute); padding:4px 2px 12px; cursor:pointer; }
+  .xl-opt input{ width:15px; height:15px; accent-color:var(--blue); }
+  .xl-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .xl-actions .xl-spacer{ flex:1; }
+  .xl-actions .link-btn{ background:none; border:0; color:var(--blue); font-weight:600; font-size:12.5px; cursor:pointer; padding:4px 2px; font-family:'Inter',sans-serif; }
+  .xl-msg{ margin-top:12px; font-size:12.5px; color:var(--text-mute); min-height:1.2em; }
   .pdf-capture .leaflet-control-container{ display:none !important; }
   .pdf-capture .filters-foot .link-btn{ visibility:hidden; }
   .pdf-capture *{ transition:none !important; }
@@ -590,6 +618,23 @@
     <h3>Generando informe PDF</h3>
     <p id="pdf-msg">Preparando…</p>
     <div class="pdf-track"><div class="pdf-bar" id="pdf-bar"></div></div>
+  </div>
+</div>
+
+<div class="xl-overlay" id="xl-overlay" hidden>
+  <div class="xl-box" role="dialog" aria-modal="true" aria-labelledby="xl-title">
+    <h3 id="xl-title">Exportar a Excel</h3>
+    <p class="xl-sub">Elige las pestañas que quieres incluir. Cada una genera sus propias hojas y todas llevan arriba los filtros aplicados.</p>
+    <div class="xl-list" id="xl-list"></div>
+    <label class="xl-opt"><input type="checkbox" id="xl-listado"> Incluir también el listado completo de establecimientos (hoja “Resumen - Listado”)</label>
+    <div class="xl-actions">
+      <button type="button" class="link-btn" id="xl-all">Todas</button>
+      <button type="button" class="link-btn" id="xl-none">Ninguna</button>
+      <span class="xl-spacer"></span>
+      <button type="button" class="btn btn-ghost" id="xl-cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="xl-go">Exportar</button>
+    </div>
+    <div class="xl-msg" id="xl-msg"></div>
   </div>
 </div>
 
@@ -633,6 +678,10 @@
       <button class="btn btn-ghost" id="btn-pdf" type="button" title="Exportar un informe PDF con todas las pestañas (con índice)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
         Exportar PDF
+      </button>
+      <button class="btn btn-ghost" id="btn-xl" type="button" title="Exportar a Excel las pestañas que elijas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>
+        Exportar Excel
       </button>
       <button class="btn btn-primary" id="btn-datasource" title="Volver a cargar los datos publicados">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
@@ -3034,6 +3083,7 @@ async function downloadExcelWorkbook(tables, filename){
   const usedTableNames = new Set();
 
   tables.forEach(t=>{
+    const sRows = t.summaryRows || summaryRows;
     const sheetName = uniqueSheetName(t.title, usedSheetNames);
     const ws = wb.addWorksheet(sheetName);
 
@@ -3041,7 +3091,7 @@ async function downloadExcelWorkbook(tables, filename){
     const titleRow = ws.addRow(['Filtros aplicados']);
     titleRow.getCell(1).font = { bold:true, size:12 };
     ws.mergeCells(1,1,1,2);
-    summaryRows.forEach(([label, value])=>{
+    sRows.forEach(([label, value])=>{
       const row = ws.addRow([label, value]);
       row.getCell(1).font = { bold:true };
       row.getCell(1).alignment = { vertical:'top' };
@@ -3050,7 +3100,7 @@ async function downloadExcelWorkbook(tables, filename){
     ws.addRow([]); // separación en blanco antes de la tabla
 
     // --- Tabla de datos (tabla nativa de Excel, con filtro y bandas) ---
-    const aoa = t.getAOA();
+    const aoa = t.aoa || t.getAOA();
     const header = aoa[0];
     const dataRows = aoa.slice(1);
     const startRow = ws.rowCount + 1;
@@ -3064,6 +3114,16 @@ async function downloadExcelWorkbook(tables, filename){
       columns: header.map(h=>({ name: String(h) })),
       rows: dataRows
     });
+    // Formatos numéricos por columna (si la hoja los trae)
+    if(t.formats){
+      t.formats.forEach((fm, c)=>{
+        if(!fm) return;
+        for(let i=0;i<dataRows.length;i++){
+          const cell = ws.getCell(startRow+1+i, c+1);
+          if(typeof cell.value === 'number') cell.numFmt = fm;
+        }
+      });
+    }
 
     // Anchos de columna aproximados según el contenido más largo.
     const colCount = Math.max(header.length, 2);
@@ -3600,6 +3660,13 @@ function bindEvents(){
   $('#btn-theme').addEventListener('click', toggleTheme);
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
   $('#btn-pdf').addEventListener('click', exportPdfReport);
+  $('#btn-xl').addEventListener('click', openXlModal);
+  $('#xl-go').addEventListener('click', exportExcelSelected);
+  $('#xl-cancel').addEventListener('click', closeXlModal);
+  $('#xl-all').addEventListener('click', ()=> document.querySelectorAll('.xl-tab').forEach(i=> i.checked = true));
+  $('#xl-none').addEventListener('click', ()=> document.querySelectorAll('.xl-tab').forEach(i=> i.checked = false));
+  $('#xl-overlay').addEventListener('mousedown', e=>{ if(e.target.id==='xl-overlay') closeXlModal(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#xl-overlay').hidden) closeXlModal(); });
 
   $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
 
@@ -3671,6 +3738,224 @@ function bindEvents(){
 }
 
 function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
+
+/* ============ Exportar a Excel: elegir pestañas ============ */
+const XL_TAB_INFO = {
+  resumen:     'Indicadores y datos de cada gráfico (provincia, titularidad, altas y bajas, sectores, categoría...)',
+  territorial: 'Mapa de calor por categoría y provincia, reparto por provincia y municipios peor abastecidos',
+  distancias:  'Indicadores y tabla completa de municipios con su cabecera y su municipio más cercano',
+  estudio:     'Tablas por provincia y por sector y provincia',
+  comparativa: 'Comparación entre las dos opciones elegidas',
+  contacto:    'Indicadores, vías de contacto por provincia y ranking'
+};
+const XL_NUM = /^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+(,\d+)?$/;
+const XL_PCT = /^-?\d{1,3}(\.\d{3})*(,\d+)?\s?%$|^-?\d+(,\d+)?\s?%$/;
+const XL_KM  = /^-?\d{1,3}(\.\d{3})*(,\d+)?\s?km$|^-?\d+(,\d+)?\s?km$/i;
+function xlParseNum(str){ return Number(String(str).replace(/%|km/gi,'').trim().replace(/\./g,'').replace(',','.')); }
+
+/* Convierte los textos con formato español ("1.285", "7,4", "12,5%") en
+   números reales de Excel, columna a columna (solo si TODA la columna lo es). */
+function xlCoerceAOA(aoa){
+  const header = aoa[0], rows = aoa.slice(1).map(r=> r.slice());
+  const formats = header.map(()=> null);
+  for(let c=0;c<header.length;c++){
+    const vals = rows.map(r=> r[c]).filter(v=> v!=='' && v!==null && v!==undefined && v!=='—');
+    if(!vals.length) continue;
+    const strs = vals.filter(v=> typeof v==='string');
+    if(strs.length !== vals.length) continue;
+    const isPct = strs.every(v=> XL_PCT.test(v.trim()));
+    const isKm  = !isPct && strs.every(v=> XL_KM.test(v.trim()));
+    const isNum = !isPct && !isKm && strs.every(v=> XL_NUM.test(v.trim()));
+    if(!isPct && !isKm && !isNum) continue;
+    const re = isPct ? XL_PCT : (isKm ? XL_KM : XL_NUM);
+    const dec = Math.max(...strs.map(v=>{ const m = v.replace(/%|km/gi,'').trim().split(','); return m[1] ? m[1].length : 0; }));
+    rows.forEach(r=>{
+      const v = r[c];
+      if(typeof v==='string' && re.test(v.trim())) r[c] = isPct ? xlParseNum(v)/100 : xlParseNum(v);
+    });
+    const base = '#,##0' + (dec? '.'+'0'.repeat(dec) : '');
+    formats[c] = isPct ? ('0.' + '0'.repeat(Math.max(1,dec)) + '%') : (isKm ? base + '" km"' : base);
+  }
+  return { aoa:[header, ...rows], formats };
+}
+/* Cabeceras no vacías y sin repetir (Excel lo exige en las tablas). */
+function xlCleanHeader(header, firstName){
+  const seen = new Set();
+  return header.map((h,i)=>{
+    let t = String(h==null?'':h).replace(/\s+/g,' ').replace(/[▲▼↑↓]/g,'').trim();
+    if(!t) t = (i===0 && firstName) ? firstName : 'Columna '+(i+1);
+    let base = t, k = 2;
+    while(seen.has(t)){ t = base+' ('+k+')'; k++; }
+    seen.add(t);
+    return t;
+  });
+}
+const xlCellText = el => el.textContent.replace(/\s+/g,' ').trim();
+
+function xlTableToAOA(tableEl, firstName){
+  if(!tableEl) return null;
+  const trs = Array.from(tableEl.querySelectorAll('tr')).filter(tr=> tr.offsetParent!==null || tr.closest('thead,tbody'));
+  if(!trs.length) return null;
+  const headRows = tableEl.querySelectorAll('thead tr');
+  const headTr = headRows.length ? headRows[headRows.length-1] : trs[0];
+  const header = Array.from(headTr.children).map(xlCellText);
+  const rows = Array.from(tableEl.querySelectorAll('tbody tr'))
+    .filter(tr=> !tr.querySelector('.empty-state'))
+    .map(tr=> Array.from(tr.children).map(xlCellText));
+  if(!rows.length) return null;
+  const h = xlCleanHeader(header, firstName);
+  return [h, ...rows.map(r=> h.map((_,i)=> r[i]===undefined ? '' : r[i]))];
+}
+function xlKpisToAOA(sel){
+  const box = document.querySelector(sel);
+  if(!box) return null;
+  const rows = Array.from(box.querySelectorAll('.kpi')).map(k=>{
+    const q = c=>{ const e = k.querySelector(c); return e ? xlCellText(e) : ''; };
+    const raw = q('.value, .num, .val');
+    return [q('.label'), XL_NUM.test(raw) ? xlParseNum(raw) : raw, q('.foot')];
+  }).filter(r=> r[0]);
+  if(!rows.length) return null;
+  return [['Indicador','Valor','Detalle'], ...rows];
+}
+function xlChartToAOA(canvasId, firstName, valueName){
+  if(typeof Chart==='undefined' || !Chart.getChart) return null;
+  const cv = document.getElementById(canvasId);
+  const ch = cv ? Chart.getChart(cv) : null;
+  if(!ch) return null;
+  const ds = (ch.data.datasets||[]).filter(d=> d && Array.isArray(d.data));
+  if(!ds.length) return null;
+  const first = ds[0].data.find(v=> v!==null && v!==undefined);
+  if(first && typeof first==='object' && 'x' in first){          // gráfico de dispersión
+    const rows = [];
+    ds.forEach(d=> d.data.forEach(pt=>{
+      if(!pt) return;
+      rows.push([String(pt.label||pt.n||pt.m||pt.name||pt.mun||''), pt.x, pt.y]);
+    }));
+    return [[firstName||'Elemento', 'Habitantes del municipio', 'Nº de comercios'], ...rows];
+  }
+  const labels = ch.data.labels || [];
+  const header = [firstName||'Categoría', ...ds.map((d,k)=> d.label || (ds.length===1 ? (valueName||'Valor') : 'Serie '+(k+1)))];
+  const rows = labels.map((l,i)=> [String(l), ...ds.map(d=> (d.data[i]===null || d.data[i]===undefined) ? '' : d.data[i])]);
+  return [xlCleanHeader(header), ...rows];
+}
+
+/* Reúne las hojas de una pestaña (hay que estar ya en ella para que esté pintada). */
+function xlCollectTab(id, summaryRows, includeListado){
+  const out = [];
+  const add = (title, aoa, formats)=>{
+    if(!aoa || aoa.length < 2) return;
+    let fm = formats, data = aoa;
+    if(!fm){ const c = xlCoerceAOA(aoa); data = c.aoa; fm = c.formats; }
+    out.push({ title, aoa:data, formats:fm, summaryRows });
+  };
+  const num = '#,##0', dec1 = '#,##0.0';
+
+  if(id==='resumen'){
+    add('Resumen - Indicadores', xlKpisToAOA('#kpis'));
+    add('Resumen - Por provincia',   xlChartToAOA('chart-provincia','Provincia','Nº de comercios'));
+    add('Resumen - Titularidad',     xlChartToAOA('chart-sexo','Titularidad','Nº de comercios'));
+    add('Resumen - Altas y bajas',   xlChartToAOA('chart-evolucion','Año'));
+    add('Resumen - Sectores',        xlChartToAOA('chart-sector','Sector','Nº de comercios'));
+    add('Resumen - Categoría',       xlChartToAOA('chart-categoria','Categoría','Nº de comercios'));
+    add('Resumen - Comercios vs pob',xlChartToAOA('chart-scatter','Municipio'));
+    if(includeListado){
+      const r = DATA.rows;
+      const rows = FILTERED.map(i=>[
+        strOr(r.nombre[i]), strOr(r.titular[i]), strOr(r.dir ? r.dir[i] : ''),
+        DATA.municipios[r.mun[i]].n, titleCase(DATA.provs[r.prov[i]]), titleCase(DATA.sectors[r.sector[i]]),
+        r.estado[i]===1 ? 'Activo' : 'Baja'
+      ]);
+      add('Resumen - Listado', [['Nombre comercial','Titular','Dirección','Municipio','Provincia','Sector','Estado'], ...rows], [null,null,null,null,null,null,null]);
+    }
+  }
+  if(id==='territorial'){
+    add('Territorial - Mapa de calor', xlTableToAOA(document.querySelector('#heatmap-wrap table'), 'Categoría'));
+    add('Territorial - Por provincia', xlChartToAOA('chart-provincia-pie','Provincia','Nº de comercios'));
+    const pb = document.getElementById('peor-abastecidos-body');
+    add('Territorial - Peor abastecidos', xlTableToAOA(pb ? pb.closest('table') : null, 'Municipio'));
+  }
+  if(id==='distancias'){
+    add('Distancias - Indicadores', xlKpisToAOA('#kpis-distancias'));
+    const rows = DIST_FILTERED.map(i=>{
+      const d = DIST_DATA[i], nz = v=> (v===null || v===undefined) ? '' : v;
+      return [d.mun, d.prov, d.gal, nz(d.hab), nz(d.com), d.cab||'', nz(d.distCabe), d.mejor||'', nz(d.distMejor)];
+    });
+    add('Distancias - Municipios',
+      [['Municipio','Provincia','Grupo de Acción Local','Habitantes','Comercios','Municipio cabecera','Km a cabecera','Mejor municipio','Km al mejor'], ...rows],
+      [null,null,null,num,num,null,dec1,null,dec1]);
+  }
+  if(id==='estudio'){
+    ESTUDIO_TABLES.forEach(t=>{
+      const nm = /sector/i.test(t.title) ? 'Estudio - Sector y provincia' : 'Estudio - Por provincia';
+      add(nm, t.getAOA());
+    });
+  }
+  if(id==='comparativa'){
+    const { stats, totalRow } = estudioProvinciasStats();
+    const a = getComparativaEntry($('#comp-a').value, stats, totalRow);
+    const b = getComparativaEntry($('#comp-b').value, stats, totalRow);
+    if(a && b){
+      const nz = v=> (v===null || v===undefined || Number.isNaN(v)) ? '' : Math.round(v*100)/100;
+      const header = xlCleanHeader(['Métrica', a.nombre, b.nombre]);
+      const rows = COMPARATIVA_METRICS.map(m=> [m.label, nz(a[m.key]), nz(b[m.key])]);
+      add('Comparativa', [header, ...rows], [null,'#,##0.00','#,##0.00']);
+    }
+  }
+  if(id==='contacto'){
+    add('Contacto - Indicadores', xlKpisToAOA('#kpis-contacto'));
+    add('Contacto - Vías por provincia', xlTableToAOA(document.querySelector('#heatmap-contacto-wrap table'), 'Provincia'));
+    add('Contacto - Ranking', xlChartToAOA('chart-contacto-ranking','Provincia','% con algún dato de contacto'));
+  }
+  return out;
+}
+
+function openXlModal(){
+  if(typeof DATA === 'undefined' || !DATA){ alert('Aún no hay datos cargados.'); return; }
+  const list = $('#xl-list');
+  list.innerHTML = Array.from(document.querySelectorAll('.tab-btn')).map(b=>{
+    const id = b.dataset.tab, title = b.getAttribute('title') || b.textContent.trim();
+    return `<label class="xl-row"><input type="checkbox" class="xl-tab" value="${id}" checked>
+      <span><b>${escapeHtml(title)}</b><small>${escapeHtml(XL_TAB_INFO[id] || '')}</small></span></label>`;
+  }).join('');
+  $('#xl-listado').checked = false;
+  $('#xl-msg').textContent = '';
+  $('#xl-go').disabled = false;
+  $('#xl-overlay').hidden = false;
+}
+function closeXlModal(){ if(!window.__xlBusy) $('#xl-overlay').hidden = true; }
+
+async function exportExcelSelected(){
+  if(window.__xlBusy) return;
+  const ids = Array.from(document.querySelectorAll('.xl-tab:checked')).map(i=> i.value);
+  if(!ids.length){ $('#xl-msg').textContent = 'Marca al menos una pestaña.'; return; }
+  const includeListado = ids.includes('resumen') && $('#xl-listado').checked;
+  window.__xlBusy = true;
+  $('#xl-go').disabled = true;
+  const prevTab = CURRENT_TAB, prevScroll = window.scrollY;
+  const tables = [];
+  try{
+    for(let i=0;i<ids.length;i++){
+      const t = document.querySelector(`.tab-btn[data-tab="${ids[i]}"]`);
+      $('#xl-msg').textContent = `Preparando «${t ? (t.getAttribute('title')||ids[i]) : ids[i]}» (${i+1} de ${ids.length})...`;
+      switchTab(ids[i]);
+      await pdfSleep(400);                       // deja que la pestaña termine de pintarse
+      tables.push(...xlCollectTab(ids[i], getFilterSummaryRows(), includeListado));
+    }
+    if(!tables.length){ $('#xl-msg').textContent = 'No hay datos que exportar en las pestañas elegidas.'; return; }
+    $('#xl-msg').textContent = 'Generando el archivo Excel...';
+    await pdfSleep(30);
+    await downloadExcelWorkbook(tables, 'Panel_Comercio_CyL_' + new Date().toISOString().slice(0,10) + '.xlsx');
+    $('#xl-overlay').hidden = true;
+  }catch(err){
+    console.error(err);
+    $('#xl-msg').textContent = 'No se pudo generar el Excel: ' + (err && err.message ? err.message : err);
+  }finally{
+    switchTab(prevTab);
+    window.scrollTo(0, prevScroll);
+    window.__xlBusy = false;
+    $('#xl-go').disabled = false;
+  }
+}
 
 /* ============ Informe PDF (todas las pestañas, con portada e índice) ============ */
 /* Carga jsPDF y html2canvas bajo demanda (solo al pulsar "Exportar PDF"). */
