@@ -615,6 +615,14 @@
   .xl-actions .xl-spacer{ flex:1; }
   .xl-actions .link-btn{ background:none; border:0; color:var(--blue); font-weight:600; font-size:12.5px; cursor:pointer; padding:4px 2px; font-family:'Inter',sans-serif; }
   .xl-msg{ margin-top:12px; font-size:12.5px; color:var(--text-mute); min-height:1.2em; }
+  .kpi-cfg{
+    order:3; display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid var(--border);
+    border-radius:100px; color:var(--text-mute); cursor:pointer; font-family:'Inter',sans-serif; font-size:11.5px;
+    font-weight:600; letter-spacing:0; text-transform:none; padding:2px 11px;
+  }
+  .kpi-cfg:hover{ border-color:var(--blue); color:var(--text); }
+  .kpi-cfg svg{ width:13px; height:13px; }
+  .pdf-capture .kpi-cfg{ display:none !important; }
   .xl-khead{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .xl-exp{ background:none; border:1px solid var(--border); border-radius:6px; color:var(--text-mute); cursor:pointer; font-size:12px; padding:1px 9px; line-height:1.5; }
   .xl-exp:hover{ border-color:var(--blue); color:var(--text); }
@@ -640,6 +648,20 @@
     <h3>Generando informe PDF</h3>
     <p id="pdf-msg">Preparando…</p>
     <div class="pdf-track"><div class="pdf-bar" id="pdf-bar"></div></div>
+  </div>
+</div>
+
+<div class="xl-overlay" id="kpicfg-overlay" hidden>
+  <div class="xl-box" role="dialog" aria-modal="true" aria-labelledby="kpicfg-title">
+    <h3 id="kpicfg-title">Indicadores</h3>
+    <p class="xl-sub">Marca los indicadores que quieres ver en esta pestaña. Cada pestaña guarda su propia elección en este navegador.</p>
+    <div class="xl-list" id="kpicfg-list"></div>
+    <div class="xl-actions">
+      <button type="button" class="link-btn" id="kpicfg-all">Mostrar todos</button>
+      <button type="button" class="link-btn" id="kpicfg-none">Ocultar todos</button>
+      <span class="xl-spacer"></span>
+      <button type="button" class="btn btn-primary" id="kpicfg-close">Listo</button>
+    </div>
   </div>
 </div>
 
@@ -849,7 +871,7 @@
 
   <div id="app-content" hidden>
 
-  <div class="section-label" id="kpis-label">Indicadores</div>
+  <div class="section-label" id="kpis-label"><span id="kpis-label-text">Indicadores</span><button type="button" class="kpi-cfg" title="Elegir qué indicadores se muestran en esta pestaña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Elegir indicadores</button></div>
   <div class="kpis" id="kpis"></div>
   <div class="kpis" id="kpis-distancias" hidden></div>
 
@@ -1127,7 +1149,7 @@
 
   <div class="tab-panel" id="tab-contacto" hidden>
 
-  <div class="section-label">Indicadores de contacto</div>
+  <div class="section-label">Indicadores de contacto<button type="button" class="kpi-cfg" title="Elegir qué indicadores se muestran en esta pestaña"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Elegir indicadores</button></div>
   <div class="kpis" id="kpis-contacto"></div>
 
   <div class="section-label">Digitalización por provincia</div>
@@ -1656,6 +1678,7 @@ function renderKPIs(){
       <div class="foot">${k.foot}</div>
     </div>
   `).join('');
+  applyKpiVisibility();
 }
 
 /* ============ Cruce municipios BDD ↔ EST.GAL (para los indicadores de la pestaña Distancias) ============ */
@@ -1767,6 +1790,7 @@ function renderDistKPIs(){
       <div class="foot">${k.foot}</div>
     </div>
   `).join('');
+  applyKpiVisibility();
 }
 
 /* ============ Gráficos ============ */
@@ -2193,7 +2217,7 @@ function switchTab(tab){
   // (EST.GAL, no BDD), así que se sustituyen por los propios de esa pestaña.
   $('#kpis').hidden = tab==='distancias';
   $('#kpis-distancias').hidden = tab!=='distancias';
-  $('#kpis-label').textContent = tab==='distancias' ? 'Indicadores de distancias' : 'Indicadores';
+  $('#kpis-label-text').textContent = tab==='distancias' ? 'Indicadores de distancias' : 'Indicadores';
   // Los filtros generales de arriba tampoco aplican a esta pestaña (tiene su
   // propio filtro de Grupo de Acción Local y su propio buscador), así que se
   // ocultan del todo para no dar a entender que están fallando si se usan.
@@ -2220,6 +2244,7 @@ function switchTab(tab){
   if(tab==='estudio') renderEstudioDatos();
   if(tab==='comparativa') renderComparativa();
   if(tab==='contacto') renderContacto();
+  applyKpiVisibility();
 }
 
 /* ============ Pestaña distancias: municipio cabecera y municipio más cercano ============ */
@@ -3281,6 +3306,7 @@ function renderContactoKPIs(){
       <div class="foot">${k.foot}</div>
     </div>
   `).join('');
+  applyKpiVisibility();
 }
 
 const CONTACTO_METRICS = [
@@ -3755,6 +3781,12 @@ function bindEvents(){
 
   $('#btn-theme').addEventListener('click', toggleTheme);
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+  document.querySelectorAll('.kpi-cfg').forEach(b=> b.addEventListener('click', openKpiCfg));
+  $('#kpicfg-list').addEventListener('change', e=>{ if(e.target.classList.contains('kpicfg-cb')) kpiCfgCollect(); });
+  $('#kpicfg-all').addEventListener('click', ()=>{ document.querySelectorAll('.kpicfg-cb').forEach(c=> c.checked = true); kpiCfgCollect(); });
+  $('#kpicfg-none').addEventListener('click', ()=>{ document.querySelectorAll('.kpicfg-cb').forEach(c=> c.checked = false); kpiCfgCollect(); });
+  $('#kpicfg-close').addEventListener('click', ()=>{ $('#kpicfg-overlay').hidden = true; });
+  $('#kpicfg-overlay').addEventListener('mousedown', e=>{ if(e.target.id==='kpicfg-overlay') $('#kpicfg-overlay').hidden = true; });
   $('#btn-pdf').addEventListener('click', openPdfModal);
   $('#pdfsel-go').addEventListener('click', startPdfFromModal);
   $('#pdfsel-cancel').addEventListener('click', closePdfModal);
@@ -3801,6 +3833,7 @@ function bindEvents(){
     if(e.key!=='Escape') return;
     if(!$('#xl-overlay').hidden) closeXlModal();
     if(!$('#pdfsel-overlay').hidden) closePdfModal();
+    if(!$('#kpicfg-overlay').hidden) $('#kpicfg-overlay').hidden = true;
   });
 
   $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
@@ -4102,7 +4135,7 @@ function openXlModal(){
   kpiEnsureRendered();
   // Grupos de indicadores por pestaña (por defecto solo los que ya se exportaban)
   const groupsFor = id=>{
-    const G = (box,label,def)=> ({ box, label, def, kids:kpiKids(box) });
+    const G = (box,label,def)=> ({ box, label, def, kids:kpiKids(box, id) });
     if(id==='resumen')    return [G('#kpis','Indicadores',true)];
     if(id==='distancias') return [G('#kpis-distancias','Indicadores de distancias',true)];
     if(id==='contacto')   return [G('#kpis','Indicadores generales',false), G('#kpis-contacto','Indicadores de contacto',true)];
@@ -4167,6 +4200,57 @@ async function exportExcelSelected(){
   }
 }
 
+/* ============ Mostrar u ocultar indicadores (tarjetas) en el propio panel ============ */
+const KPI_HIDDEN_KEY = 'panel-comercio-cyl-kpis-ocultos';
+let KPI_HIDDEN = {};     // { pestaña: { '#caja': ['Nombre del indicador', ...] } }
+try{ KPI_HIDDEN = JSON.parse(localStorage.getItem(KPI_HIDDEN_KEY) || '{}') || {}; }catch(e){ KPI_HIDDEN = {}; }
+function kpiSaveHidden(){ try{ localStorage.setItem(KPI_HIDDEN_KEY, JSON.stringify(KPI_HIDDEN)); }catch(e){} }
+function kpiHiddenSet(tab, box){ return new Set(((KPI_HIDDEN[tab]||{})[box]) || []); }
+function kpiGroupsForTab(tab){
+  if(tab==='distancias') return [{ box:'#kpis-distancias', label:'Indicadores de distancias' }];
+  if(tab==='contacto')   return [{ box:'#kpis', label:'Indicadores' }, { box:'#kpis-contacto', label:'Indicadores de contacto' }];
+  return [{ box:'#kpis', label:'Indicadores' }];
+}
+const kpiName = card=>{ const l = card.querySelector('.label'); return l ? l.textContent.trim() : ''; };
+/* Aplica a las tarjetas de la pestaña actual lo que el usuario tiene oculto. */
+function applyKpiVisibility(){
+  const tab = CURRENT_TAB;
+  kpiGroupsForTab(tab).forEach(g=>{
+    const box = document.querySelector(g.box);
+    if(!box) return;
+    const hid = kpiHiddenSet(tab, g.box);
+    box.querySelectorAll('.kpi').forEach(c=>{ c.style.display = hid.has(kpiName(c)) ? 'none' : ''; });
+  });
+}
+function openKpiCfg(){
+  const tab = CURRENT_TAB, tabBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+  $('#kpicfg-title').textContent = 'Indicadores de «' + (tabBtn ? (tabBtn.getAttribute('title') || tab) : tab) + '»';
+  const groups = kpiGroupsForTab(tab).map(g=>{
+    const box = document.querySelector(g.box);
+    const names = box ? Array.from(box.querySelectorAll('.kpi')).map(kpiName).filter(Boolean) : [];
+    return { ...g, names };
+  }).filter(g=> g.names.length);
+  const hidAll = g=> kpiHiddenSet(tab, g.box);
+  $('#kpicfg-list').innerHTML = groups.map((g,gi)=>`
+    <div class="xl-group">
+      ${groups.length > 1 ? `<div class="xl-sub" style="margin:4px 0 2px;font-weight:600;color:var(--text)">${escapeHtml(g.label)}</div>` : ''}
+      <div class="xl-sub-list" style="padding-left:6px">
+        ${g.names.map((n,ni)=>`<label class="xl-item"><input type="checkbox" class="kpicfg-cb" data-box="${g.box}" data-name="${escapeHtml(n)}" ${hidAll(g).has(n)?'':'checked'}> ${escapeHtml(n)}</label>`).join('')}
+      </div>
+    </div>`).join('');
+  $('#kpicfg-overlay').hidden = false;
+}
+function kpiCfgCollect(){          // lee las casillas y guarda lo que queda sin marcar
+  const tab = CURRENT_TAB;
+  const hidden = {};
+  document.querySelectorAll('.kpicfg-cb').forEach(cb=>{
+    if(!cb.checked){ (hidden[cb.dataset.box] = hidden[cb.dataset.box] || []).push(cb.dataset.name); }
+  });
+  if(Object.keys(hidden).length) KPI_HIDDEN[tab] = hidden; else delete KPI_HIDDEN[tab];
+  kpiSaveHidden();
+  applyKpiVisibility();
+}
+
 /* ============ Elegir indicadores (tarjetas) al exportar a PDF o Excel ============ */
 /* Los indicadores de distancias y de contacto solo se pintan al visitar su pestaña:
    se fuerzan aquí para poder listarlos aunque aún no se haya entrado en ellas. */
@@ -4176,13 +4260,14 @@ function kpiEnsureRendered(){
     if(!document.querySelector('#kpis-contacto .kpi') && typeof renderContactoKPIs === 'function') renderContactoKPIs();
   }catch(e){ console.warn(e); }
 }
-function kpiKids(boxSel){
+function kpiKids(boxSel, tabId){
   const box = document.querySelector(boxSel);
   if(!box) return [];
+  const hid = tabId ? kpiHiddenSet(tabId, boxSel) : new Set();     // lo oculto en el panel no se exporta
   return Array.from(box.querySelectorAll('.kpi')).map((k,i)=>{
     const l = k.querySelector('.label');
-    return { idx:i, label: l ? pdfTxt(l.textContent) : 'Indicador '+(i+1), on:true };
-  });
+    return { idx:i, name: l ? l.textContent.trim() : '', label: l ? pdfTxt(l.textContent) : 'Indicador '+(i+1), on:true };
+  }).filter(k=> !hid.has(k.name));
 }
 /* Fila de un grupo de indicadores: casilla del grupo + botón para desplegar cada tarjeta. */
 function kpiRowHtml(ns, ti, ii, label, parentCls, parentChecked, kids, kidOn){
@@ -4229,7 +4314,7 @@ function pdfCatalog(){
     }
     const gBox = id==='distancias' ? '#kpis-distancias' : '#kpis';
     items.push({ key:'kpis', label: id==='distancias' ? 'Indicadores de distancias' : 'Indicadores generales', on:true,
-      boxSel:gBox, kids:kpiKids(gBox),
+      boxSel:gBox, kids:kpiKids(gBox, id),
       els: ()=> [document.getElementById('kpis-label'), document.querySelector(gBox)] });
     let n = 0;
     panel.querySelectorAll('.card, .table-card, .kpis').forEach(el=>{
@@ -4243,7 +4328,7 @@ function pdfCatalog(){
       else if(el.querySelector('#comp-rows')) label = 'Comparación';
       else label = 'Bloque ' + (n+1);
       const it = { key:'b'+(n++), label, on: !/^Detalle filtrado/i.test(label), els: ()=> [el] };
-      if(el.classList.contains('kpis') && el.id){ it.boxSel = '#'+el.id; it.kids = kpiKids(it.boxSel); }
+      if(el.classList.contains('kpis') && el.id){ it.boxSel = '#'+el.id; it.kids = kpiKids(it.boxSel, id); }
       items.push(it);
     });
     return { id, title, items, on: id !== 'comparativa' };
@@ -4398,6 +4483,14 @@ async function pdfCaptureSection(tab, geom, items){
     } else if(!it.on){
       it.els().forEach(hideEl);
     }
+  });
+  // Grupos de indicadores sin ninguna tarjeta visible (todas ocultas en el panel): fuera con su título
+  [['#kpis', ()=> document.getElementById('kpis-label')], ['#kpis-distancias', ()=> document.getElementById('kpis-label')],
+   ['#kpis-contacto', ()=> { const b = document.getElementById('kpis-contacto'); return b ? b.previousElementSibling : null; }]].forEach(([sel, lab])=>{
+    const box = document.querySelector(sel);
+    if(!box || !isShown(box) || box.offsetParent === null) return;
+    const cards = Array.from(box.querySelectorAll('.kpi'));
+    if(cards.length && !cards.some(isShown)){ hideEl(box); hideEl(lab()); }
   });
   // Los títulos de sección que se quedan sin contenido, también fuera
   Array.from(panel.children).forEach((el, i, arr)=>{
