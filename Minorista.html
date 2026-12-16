@@ -295,6 +295,16 @@
   .kpi .value{
     font-family:'Inter',sans-serif; font-size:22px; font-weight:700; letter-spacing:-.02em; color:var(--text); line-height:1.2;
   }
+  /* Tarjetas con dos cifras (con / sin comercio) */
+  .kpi-split{ grid-column:span 2; }
+  .kpi-split .split{ display:flex; gap:16px; margin-top:2px; }
+  .kpi-split .split > div{ flex:1; min-width:0; }
+  .kpi-split .sn{ font-size:11px; color:var(--text-mute); font-weight:600; }
+  .kpi-split .sv{ font-family:'Inter',sans-serif; font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+  .kpi-split .sp{ font-size:11px; color:var(--text-mute); }
+  .kpi-split .con .sv{ color:var(--green); }
+  .kpi-split .sin .sv{ color:var(--orange); }
+  @media (max-width:480px){ .kpi-split{ grid-column:auto; } }
   .kpi .foot{ font-size:11px; color:var(--text-mute); line-height:1.3; }
 
   /* ---------- Charts ---------- */
@@ -605,6 +615,17 @@
   .xl-actions .xl-spacer{ flex:1; }
   .xl-actions .link-btn{ background:none; border:0; color:var(--blue); font-weight:600; font-size:12.5px; cursor:pointer; padding:4px 2px; font-family:'Inter',sans-serif; }
   .xl-msg{ margin-top:12px; font-size:12.5px; color:var(--text-mute); min-height:1.2em; }
+  .xl-khead{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .xl-exp{ background:none; border:1px solid var(--border); border-radius:6px; color:var(--text-mute); cursor:pointer; font-size:12px; padding:1px 9px; line-height:1.5; }
+  .xl-exp:hover{ border-color:var(--blue); color:var(--text); }
+  .xl-kids{ display:flex; flex-direction:column; gap:1px; padding:2px 0 6px 26px; }
+  .xl-kids[hidden]{ display:none; }
+  .xl-count{ color:var(--text-mute); font-size:11.5px; }
+  .xl-group{ display:flex; flex-direction:column; gap:2px; margin-bottom:6px; }
+  .xl-sub-list{ display:flex; flex-direction:column; gap:1px; padding:4px 0 2px 38px; }
+  .xl-item{ display:flex; align-items:center; gap:10px; font-size:12.5px; padding:3px 4px; cursor:pointer; color:var(--text); }
+  .xl-item input{ width:14px; height:14px; accent-color:var(--blue); flex:none; }
+  .pdf-capture .tab-panel button, .pdf-capture .tab-panel .btn{ display:none !important; }
   .pdf-capture .leaflet-control-container{ display:none !important; }
   .pdf-capture .filters-foot .link-btn{ visibility:hidden; }
   .pdf-capture *{ transition:none !important; }
@@ -619,6 +640,22 @@
     <h3>Generando informe PDF</h3>
     <p id="pdf-msg">Preparando…</p>
     <div class="pdf-track"><div class="pdf-bar" id="pdf-bar"></div></div>
+  </div>
+</div>
+
+<div class="xl-overlay" id="pdfsel-overlay" hidden>
+  <div class="xl-box" role="dialog" aria-modal="true" aria-labelledby="pdfsel-title">
+    <h3 id="pdfsel-title">Exportar informe PDF</h3>
+    <p class="xl-sub">Elige las pestañas y, dentro de cada una, los elementos que quieres incluir. El informe llevará portada e índice.</p>
+    <div class="xl-list" id="pdfsel-list"></div>
+    <div class="xl-actions">
+      <button type="button" class="link-btn" id="pdfsel-all">Todo</button>
+      <button type="button" class="link-btn" id="pdfsel-none">Nada</button>
+      <span class="xl-spacer"></span>
+      <button type="button" class="btn btn-ghost" id="pdfsel-cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="pdfsel-go">Generar PDF</button>
+    </div>
+    <div class="xl-msg" id="pdfsel-msg"></div>
   </div>
 </div>
 
@@ -1539,6 +1576,23 @@ const KPI_ICONS = {
 };
 function kpiIcon(name){ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${KPI_ICONS[name]}</svg>`; }
 
+/* Municipios y población de TODA Castilla y León (hoja EST.GAL, sin filtros),
+   separando los que tienen al menos un comercio activo de los que no. */
+let _CYL_SUM = null, _CYL_SUM_SRC = null;
+function cylMunSummary(){
+  if(!DIST_DATA_ALL || !DIST_DATA_ALL.length) return null;
+  if(_CYL_SUM_SRC === DIST_DATA_ALL) return _CYL_SUM;
+  let mCon=0, mSin=0, pCon=0, pSin=0;
+  DIST_DATA_ALL.forEach(row=>{
+    const c = row.comActivos!==null ? row.comActivos : (row.com||0);
+    const h = row.hab || 0;
+    if(c > 0){ mCon++; pCon += h; } else { mSin++; pSin += h; }
+  });
+  _CYL_SUM_SRC = DIST_DATA_ALL;
+  _CYL_SUM = { mCon, mSin, mTot:mCon+mSin, pCon, pSin, pTot:pCon+pSin };
+  return _CYL_SUM;
+}
+
 function renderKPIs(){
   const r = DATA.rows;
   const idx = FILTERED;
@@ -1569,7 +1623,32 @@ function renderKPIs(){
     {label:'Población de esos municipios', value: fmt(poblacion), foot:'habitantes contados una sola vez por municipio', icon:'population', bg:'var(--purple-soft)', color:'var(--purple)'},
   ];
 
-  $('#kpis').innerHTML = kpis.map(k=>`
+  // Dos tarjetas con el total de Castilla y León: con y sin comercio
+  const cyl = cylMunSummary();
+  if(cyl){
+    const pc = (a,b)=> b ? fmtPct(a/b) : '—';
+    kpis.push(
+      {label:'Municipios de Castilla y León', split:[
+          {cls:'con', n:'Con comercio', v:fmt(cyl.mCon), p:pc(cyl.mCon,cyl.mTot)},
+          {cls:'sin', n:'Sin comercio', v:fmt(cyl.mSin), p:pc(cyl.mSin,cyl.mTot)}],
+        foot:`${fmt(cyl.mTot)} municipios en total · con al menos un comercio activo`, icon:'map', bg:'var(--pink-soft)', color:'var(--pink)'},
+      {label:'Población de Castilla y León', split:[
+          {cls:'con', n:'Con comercio', v:fmt(cyl.pCon), p:pc(cyl.pCon,cyl.pTot)},
+          {cls:'sin', n:'Sin comercio', v:fmt(cyl.pSin), p:pc(cyl.pSin,cyl.pTot)}],
+        foot:`${fmt(cyl.pTot)} habitantes en total · según el municipio donde viven`, icon:'population', bg:'var(--purple-soft)', color:'var(--purple)'}
+    );
+  }
+
+  $('#kpis').innerHTML = kpis.map(k=> k.split ? `
+    <div class="kpi kpi-split">
+      <div class="kpi-icon" style="--kpi-bg:${k.bg}; --kpi-color:${k.color}">${kpiIcon(k.icon)}</div>
+      <div class="label">${k.label}</div>
+      <div class="split">
+        ${k.split.map(x=>`<div class="${x.cls}"><div class="sn">${x.n}</div><div class="sv">${x.v}</div><div class="sp">${x.p} del total</div></div>`).join('')}
+      </div>
+      <div class="foot">${k.foot}</div>
+    </div>
+  ` : `
     <div class="kpi">
       <div class="kpi-icon" style="--kpi-bg:${k.bg}; --kpi-color:${k.color}">${kpiIcon(k.icon)}</div>
       <div class="label">${k.label}</div>
@@ -3676,14 +3755,53 @@ function bindEvents(){
 
   $('#btn-theme').addEventListener('click', toggleTheme);
   $('#btn-fullscreen').addEventListener('click', toggleFullscreen);
-  $('#btn-pdf').addEventListener('click', exportPdfReport);
+  $('#btn-pdf').addEventListener('click', openPdfModal);
+  $('#pdfsel-go').addEventListener('click', startPdfFromModal);
+  $('#pdfsel-cancel').addEventListener('click', closePdfModal);
+  const pdfSetAll = v=>{
+    document.querySelectorAll('.pdfsel-item, .pdfsel-kid').forEach(i=>{ i.checked = v; i.indeterminate = false; });
+    PDF_CAT.forEach((_,ti)=> pdfSyncTab(ti));
+  };
+  $('#pdfsel-all').addEventListener('click', ()=> pdfSetAll(true));
+  $('#pdfsel-none').addEventListener('click', ()=> pdfSetAll(false));
+  $('#pdfsel-list').addEventListener('click', e=>{ const b = e.target.closest('.xl-exp'); if(b) kpiToggleKids(b); });
+  $('#pdfsel-overlay').addEventListener('mousedown', e=>{ if(e.target.id==='pdfsel-overlay') closePdfModal(); });
+  $('#pdfsel-list').addEventListener('change', e=>{
+    const t = e.target;
+    if(t.classList.contains('pdfsel-tab')){
+      document.querySelectorAll(`.pdfsel-item[data-ti="${t.dataset.ti}"], .pdfsel-kid[data-ti="${t.dataset.ti}"]`).forEach(i=>{ i.checked = t.checked; i.indeterminate = false; });
+      t.indeterminate = false;
+    } else if(t.classList.contains('pdfsel-kid')){
+      kpiSyncParent('pdfsel','pdfsel-item', t.dataset.ti, t.dataset.ii);
+      pdfSyncTab(Number(t.dataset.ti));
+    } else if(t.classList.contains('pdfsel-item')){
+      if(t.closest('.xl-kgroup')){ kpiSetKids('pdfsel', t.dataset.ti, t.dataset.ii, t.checked); t.indeterminate = false; }
+      pdfSyncTab(Number(t.dataset.ti));
+    }
+  });
   $('#btn-xl').addEventListener('click', openXlModal);
   $('#xl-go').addEventListener('click', exportExcelSelected);
   $('#xl-cancel').addEventListener('click', closeXlModal);
   $('#xl-all').addEventListener('click', ()=> document.querySelectorAll('.xl-tab').forEach(i=> i.checked = true));
   $('#xl-none').addEventListener('click', ()=> document.querySelectorAll('.xl-tab').forEach(i=> i.checked = false));
   $('#xl-overlay').addEventListener('mousedown', e=>{ if(e.target.id==='xl-overlay') closeXlModal(); });
-  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#xl-overlay').hidden) closeXlModal(); });
+  $('#xl-list').addEventListener('click', e=>{ const b = e.target.closest('.xl-exp'); if(b) kpiToggleKids(b); });
+  $('#xl-list').addEventListener('change', e=>{
+    const t = e.target;
+    const tabCb = ti=> document.querySelector(`.xl-tab[data-ti="${ti}"]`);
+    if(t.classList.contains('xl-kid')){
+      kpiSyncParent('xl','xl-kp', t.dataset.ti, t.dataset.ii);
+      if(t.checked && tabCb(t.dataset.ti)) tabCb(t.dataset.ti).checked = true;   // elegir un indicador marca su pestaña
+    } else if(t.classList.contains('xl-kp')){
+      kpiSetKids('xl', t.dataset.ti, t.dataset.ii, t.checked); t.indeterminate = false;
+      if(t.checked && tabCb(t.dataset.ti)) tabCb(t.dataset.ti).checked = true;
+    }
+  });
+  document.addEventListener('keydown', e=>{
+    if(e.key!=='Escape') return;
+    if(!$('#xl-overlay').hidden) closeXlModal();
+    if(!$('#pdfsel-overlay').hidden) closePdfModal();
+  });
 
   $$('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
 
@@ -3765,6 +3883,7 @@ const XL_TAB_INFO = {
   comparativa: 'Comparación entre las dos opciones elegidas',
   contacto:    'Indicadores, vías de contacto por provincia y ranking'
 };
+const XL_PREFIX = { resumen:'Resumen', territorial:'Territorial', distancias:'Distancias', estudio:'Estudio', comparativa:'Comparativa', contacto:'Contacto' };
 const XL_NUM = /^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+(,\d+)?$/;
 const XL_PCT = /^-?\d{1,3}(\.\d{3})*(,\d+)?\s?%$|^-?\d+(,\d+)?\s?%$/;
 const XL_KM  = /^-?\d{1,3}(\.\d{3})*(,\d+)?\s?km$|^-?\d+(,\d+)?\s?km$/i;
@@ -3823,14 +3942,23 @@ function xlTableToAOA(tableEl, firstName){
   const h = xlCleanHeader(header, firstName);
   return [h, ...rows.map(r=> h.map((_,i)=> r[i]===undefined ? '' : r[i]))];
 }
-function xlKpisToAOA(sel){
+function xlKpisToAOA(sel, only){
   const box = document.querySelector(sel);
   if(!box) return null;
-  const rows = Array.from(box.querySelectorAll('.kpi')).map(k=>{
-    const q = c=>{ const e = k.querySelector(c); return e ? xlCellText(e) : ''; };
+  const rows = [];
+  box.querySelectorAll('.kpi').forEach((k, ki)=>{
+    if(only && !only.has(ki)) return;
+    const q = (c, root)=>{ const e = (root||k).querySelector(c); return e ? xlCellText(e) : ''; };
+    if(k.classList.contains('kpi-split')){          // tarjeta con dos cifras (con / sin comercio)
+      k.querySelectorAll('.split > div').forEach(d=>{
+        const raw = q('.sv', d);
+        rows.push([q('.label') + ' - ' + q('.sn', d), XL_NUM.test(raw) ? xlParseNum(raw) : raw, q('.sp', d) + ' · ' + q('.foot')]);
+      });
+      return;
+    }
     const raw = q('.value, .num, .val');
-    return [q('.label'), XL_NUM.test(raw) ? xlParseNum(raw) : raw, q('.foot')];
-  }).filter(r=> r[0]);
+    if(q('.label')) rows.push([q('.label'), XL_NUM.test(raw) ? xlParseNum(raw) : raw, q('.foot')]);
+  });
   if(!rows.length) return null;
   return [['Indicador','Valor','Detalle'], ...rows];
 }
@@ -3874,7 +4002,7 @@ function xlChartImage(canvasId){
 }
 
 /* Reúne las hojas de una pestaña (hay que estar ya en ella para que esté pintada). */
-function xlCollectTab(id, summaryRows, includeListado, includeCharts){
+function xlCollectTab(id, summaryRows, includeListado, includeCharts, kpiMap){
   const out = [];
   const add = (title, aoa, formats, extra)=>{
     if(!aoa || aoa.length < 2) return;
@@ -3888,9 +4016,16 @@ function xlCollectTab(id, summaryRows, includeListado, includeCharts){
     add(title, xlChartToAOA(canvasId, firstName, valueName), undefined, img ? { image: img } : undefined);
   };
   const num = '#,##0', dec1 = '#,##0.0';
+  // Hoja de indicadores: solo si se ha elegido alguna tarjeta de ese grupo
+  const addKpis = (title, box)=>{
+    const set = kpiMap && kpiMap[box];
+    if(!set || !set.size) return;
+    add(title, xlKpisToAOA(box, set));
+  };
+  if(id!=='resumen' && id!=='distancias') addKpis((XL_PREFIX[id]||id) + ' - Indic. generales', '#kpis');
 
   if(id==='resumen'){
-    add('Resumen - Indicadores', xlKpisToAOA('#kpis'));
+    addKpis('Resumen - Indicadores', '#kpis');
     addChart('Resumen - Por provincia',   'chart-provincia','Provincia','Nº de comercios');
     addChart('Resumen - Titularidad',     'chart-sexo','Titularidad','Nº de comercios');
     addChart('Resumen - Altas y bajas',   'chart-evolucion','Año');
@@ -3915,7 +4050,7 @@ function xlCollectTab(id, summaryRows, includeListado, includeCharts){
     add('Territorial - Peor abastecidos', xlTableToAOA(pb ? pb.closest('table') : null, 'Municipio'));
   }
   if(id==='distancias'){
-    add('Distancias - Indicadores', xlKpisToAOA('#kpis-distancias'));
+    addKpis('Distancias - Indicadores', '#kpis-distancias');
     const rows = DIST_FILTERED.map(i=>{
       const d = DIST_DATA[i], nz = v=> (v===null || v===undefined) ? '' : v;
       return [d.mun, d.prov, d.gal, nz(d.hab), nz(d.com), d.cab||'', nz(d.distCabe), d.mejor||'', nz(d.distMejor)];
@@ -3942,7 +4077,7 @@ function xlCollectTab(id, summaryRows, includeListado, includeCharts){
     }
   }
   if(id==='contacto'){
-    add('Contacto - Indicadores', xlKpisToAOA('#kpis-contacto'));
+    addKpis('Contacto - Indicadores', '#kpis-contacto');
     add('Contacto - Vías por provincia', xlTableToAOA(document.querySelector('#heatmap-contacto-wrap table'), 'Provincia'), undefined,
         includeCharts ? { heat:{ goodIsHigh:true } } : undefined);
     addChart('Contacto - Ranking', 'chart-contacto-ranking','Provincia','% con algún dato de contacto');
@@ -3950,14 +4085,40 @@ function xlCollectTab(id, summaryRows, includeListado, includeCharts){
   return out;
 }
 
+let XL_CAT = [];
+function xlKpiMapFor(id){
+  const t = XL_CAT.find(x=> x.id===id), map = {};
+  if(!t) return map;
+  t.groups.forEach((g,gi)=>{
+    const set = new Set();
+    g.kids.forEach(k=>{ const c = document.querySelector(`.xl-kid[data-ti="${XL_CAT.indexOf(t)}"][data-ii="${gi}"][data-ci="${k.idx}"]`); if(c && c.checked) set.add(k.idx); });
+    map[g.box] = set;
+  });
+  return map;
+}
 function openXlModal(){
   if(typeof DATA === 'undefined' || !DATA){ alert('Aún no hay datos cargados.'); return; }
   const list = $('#xl-list');
-  list.innerHTML = Array.from(document.querySelectorAll('.tab-btn')).map(b=>{
-    const id = b.dataset.tab, title = b.getAttribute('title') || b.textContent.trim();
-    return `<label class="xl-row"><input type="checkbox" class="xl-tab" value="${id}" checked>
-      <span><b>${escapeHtml(title)}</b><small>${escapeHtml(XL_TAB_INFO[id] || '')}</small></span></label>`;
-  }).join('');
+  kpiEnsureRendered();
+  // Grupos de indicadores por pestaña (por defecto solo los que ya se exportaban)
+  const groupsFor = id=>{
+    const G = (box,label,def)=> ({ box, label, def, kids:kpiKids(box) });
+    if(id==='resumen')    return [G('#kpis','Indicadores',true)];
+    if(id==='distancias') return [G('#kpis-distancias','Indicadores de distancias',true)];
+    if(id==='contacto')   return [G('#kpis','Indicadores generales',false), G('#kpis-contacto','Indicadores de contacto',true)];
+    return [G('#kpis','Indicadores generales',false)];
+  };
+  XL_CAT = Array.from(document.querySelectorAll('.tab-btn')).map(b=>({
+    id:b.dataset.tab, title:b.getAttribute('title') || b.textContent.trim(),
+    groups: groupsFor(b.dataset.tab).filter(g=> g.kids.length)
+  }));
+  list.innerHTML = XL_CAT.map((t,ti)=>`
+    <div class="xl-group">
+      <label class="xl-row"><input type="checkbox" class="xl-tab" value="${t.id}" data-ti="${ti}" checked>
+        <span><b>${escapeHtml(t.title)}</b><small>${escapeHtml(XL_TAB_INFO[t.id] || '')}</small></span></label>
+      ${t.groups.length ? `<div class="xl-sub-list">${t.groups.map((g,gi)=> kpiRowHtml('xl', ti, gi, g.label, 'xl-kp', g.def, g.kids, ()=> g.def)).join('')}</div>` : ''}
+    </div>`).join('');
+  XL_CAT.forEach((t,ti)=> t.groups.forEach((g,gi)=> kpiSyncParent('xl','xl-kp',ti,gi)));
   $('#xl-listado').checked = false;
   $('#xl-graficos').checked = true;
   $('#xl-msg').textContent = '';
@@ -3976,6 +4137,8 @@ async function exportExcelSelected(){
   $('#xl-go').disabled = true;
   const prevTab = CURRENT_TAB, prevScroll = window.scrollY;
   const prevTheme = document.documentElement.getAttribute('data-theme')==='light' ? 'light' : 'dark';
+  const kpiMaps = {};
+  ids.forEach(id=> kpiMaps[id] = xlKpiMapFor(id));   // tarjetas elegidas (se leen antes de tocar nada)
   const tables = [];
   try{
     // Los gráficos se guardan con fondo blanco y textos oscuros (tema claro)
@@ -3985,7 +4148,7 @@ async function exportExcelSelected(){
       $('#xl-msg').textContent = `Preparando «${t ? (t.getAttribute('title')||ids[i]) : ids[i]}» (${i+1} de ${ids.length})...`;
       switchTab(ids[i]);
       await pdfSleep(includeCharts ? 700 : 400);  // deja que la pestaña termine de pintarse
-      tables.push(...xlCollectTab(ids[i], getFilterSummaryRows(), includeListado, includeCharts));
+      tables.push(...xlCollectTab(ids[i], getFilterSummaryRows(), includeListado, includeCharts, kpiMaps[ids[i]]));
     }
     if(!tables.length){ $('#xl-msg').textContent = 'No hay datos que exportar en las pestañas elegidas.'; return; }
     $('#xl-msg').textContent = 'Generando el archivo Excel...';
@@ -4002,6 +4165,137 @@ async function exportExcelSelected(){
     window.__xlBusy = false;
     $('#xl-go').disabled = false;
   }
+}
+
+/* ============ Elegir indicadores (tarjetas) al exportar a PDF o Excel ============ */
+/* Los indicadores de distancias y de contacto solo se pintan al visitar su pestaña:
+   se fuerzan aquí para poder listarlos aunque aún no se haya entrado en ellas. */
+function kpiEnsureRendered(){
+  try{
+    if(!document.querySelector('#kpis-distancias .kpi') && typeof renderDistKPIs === 'function') renderDistKPIs();
+    if(!document.querySelector('#kpis-contacto .kpi') && typeof renderContactoKPIs === 'function') renderContactoKPIs();
+  }catch(e){ console.warn(e); }
+}
+function kpiKids(boxSel){
+  const box = document.querySelector(boxSel);
+  if(!box) return [];
+  return Array.from(box.querySelectorAll('.kpi')).map((k,i)=>{
+    const l = k.querySelector('.label');
+    return { idx:i, label: l ? pdfTxt(l.textContent) : 'Indicador '+(i+1), on:true };
+  });
+}
+/* Fila de un grupo de indicadores: casilla del grupo + botón para desplegar cada tarjeta. */
+function kpiRowHtml(ns, ti, ii, label, parentCls, parentChecked, kids, kidOn){
+  const id = `${ns}-${ti}-${ii}`;
+  return `<div class="xl-kgroup"><div class="xl-khead">
+      <label class="xl-item"><input type="checkbox" class="${parentCls}" data-ti="${ti}" data-ii="${ii}" ${parentChecked?'checked':''}> ${escapeHtml(label)} <span class="xl-count">(${kids.length})</span></label>
+      <button type="button" class="xl-exp" data-kids="${id}" aria-expanded="false" title="Elegir los indicadores uno a uno">▾</button>
+    </div>
+    <div class="xl-kids" id="kids-${id}" hidden>${kids.map(k=>`<label class="xl-item"><input type="checkbox" class="${ns}-kid" data-ti="${ti}" data-ii="${ii}" data-ci="${k.idx}" ${kidOn(k)?'checked':''}> ${escapeHtml(k.label)}</label>`).join('')}</div></div>`;
+}
+function kpiToggleKids(btn){
+  const box = document.getElementById('kids-' + btn.dataset.kids);
+  if(!box) return;
+  box.hidden = !box.hidden;
+  btn.setAttribute('aria-expanded', String(!box.hidden));
+  btn.textContent = box.hidden ? '▾' : '▴';
+}
+/* Casilla del grupo = estado de sus tarjetas (marcada si hay alguna, "mixta" si no están todas). */
+function kpiSyncParent(ns, parentCls, ti, ii){
+  const kids = Array.from(document.querySelectorAll(`.${ns}-kid[data-ti="${ti}"][data-ii="${ii}"]`));
+  const par = document.querySelector(`.${parentCls}[data-ti="${ti}"][data-ii="${ii}"]`);
+  if(!par) return;
+  const on = kids.filter(k=> k.checked).length;
+  par.checked = on > 0; par.indeterminate = on > 0 && on < kids.length;
+}
+function kpiSetKids(ns, ti, ii, val){
+  document.querySelectorAll(`.${ns}-kid[data-ti="${ti}"][data-ii="${ii}"]`).forEach(k=> k.checked = val);
+}
+
+/* ============ Informe PDF: qué pestañas y qué elementos incluir ============ */
+/* Catálogo de elementos de cada pestaña, sacado del propio HTML (títulos de las
+   tarjetas), de modo que si se añade una tarjeta nueva aparece sola en la lista. */
+let PDF_CAT = [];
+function pdfCatalog(){
+  kpiEnsureRendered();
+  const mainEl = document.querySelector('main');
+  return Array.from(document.querySelectorAll('.tab-btn')).map(b=>{
+    const id = b.dataset.tab, title = b.getAttribute('title') || b.textContent.trim();
+    const panel = document.getElementById('tab-'+id);
+    const items = [];
+    if(id !== 'distancias'){
+      items.push({ key:'filtros', label:'Filtros generales', on:true,
+        els: ()=> [mainEl.querySelector(':scope > .section-label'), document.getElementById('filters')] });
+    }
+    const gBox = id==='distancias' ? '#kpis-distancias' : '#kpis';
+    items.push({ key:'kpis', label: id==='distancias' ? 'Indicadores de distancias' : 'Indicadores generales', on:true,
+      boxSel:gBox, kids:kpiKids(gBox),
+      els: ()=> [document.getElementById('kpis-label'), document.querySelector(gBox)] });
+    let n = 0;
+    panel.querySelectorAll('.card, .table-card, .kpis').forEach(el=>{
+      if(el.parentElement && el.parentElement.closest('.card, .table-card')) return;   // bloques anidados
+      let label = '';
+      const h = el.querySelector('h3');
+      if(h){ const hc = h.cloneNode(true); hc.querySelectorAll('button, svg, select, input').forEach(x=> x.remove()); label = pdfTxt(hc.textContent); }
+      else if(el.id === 'kpis-contacto') label = 'Indicadores de contacto';
+      else if(el.querySelector('#dist-gal-filter')) label = 'Filtro por Grupo de Acción Local';
+      else if(el.querySelector('#comp-a')) label = 'Selección de las opciones a comparar';
+      else if(el.querySelector('#comp-rows')) label = 'Comparación';
+      else label = 'Bloque ' + (n+1);
+      const it = { key:'b'+(n++), label, on: !/^Detalle filtrado/i.test(label), els: ()=> [el] };
+      if(el.classList.contains('kpis') && el.id){ it.boxSel = '#'+el.id; it.kids = kpiKids(it.boxSel); }
+      items.push(it);
+    });
+    return { id, title, items, on: id !== 'comparativa' };
+  });
+}
+function openPdfModal(){
+  if(typeof DATA === 'undefined' || !DATA){ alert('Aún no hay datos cargados.'); return; }
+  PDF_CAT = pdfCatalog();
+  $('#pdfsel-list').innerHTML = PDF_CAT.map((t,ti)=>`
+    <div class="xl-group">
+      <label class="xl-row"><input type="checkbox" class="pdfsel-tab" data-ti="${ti}" ${t.on?'checked':''}>
+        <span><b>${escapeHtml(t.title)}</b><small>${t.items.length} elementos</small></span></label>
+      <div class="xl-sub-list">
+        ${t.items.map((it,ii)=> (it.kids && it.kids.length)
+          ? kpiRowHtml('pdfsel', ti, ii, it.label, 'pdfsel-item', t.on && it.on, it.kids, k=> t.on && it.on && k.on)
+          : `<label class="xl-item"><input type="checkbox" class="pdfsel-item" data-ti="${ti}" data-ii="${ii}" ${(t.on && it.on)?'checked':''}> ${escapeHtml(it.label)}</label>`).join('')}
+      </div>
+    </div>`).join('');
+  PDF_CAT.forEach((t,ti)=> t.items.forEach((it,ii)=>{ if(it.kids && it.kids.length) kpiSyncParent('pdfsel','pdfsel-item',ti,ii); }));
+  PDF_CAT.forEach((_,ti)=> pdfSyncTab(ti));
+  $('#pdfsel-msg').textContent = '';
+  $('#pdfsel-overlay').hidden = false;
+}
+function pdfSyncTab(ti){     // casilla de la pestaña = estado de sus elementos
+  const items = Array.from(document.querySelectorAll(`.pdfsel-item[data-ti="${ti}"]`));
+  const on = items.filter(i=> i.checked).length;
+  const tb = document.querySelector(`.pdfsel-tab[data-ti="${ti}"]`);
+  tb.checked = on > 0; tb.indeterminate = on > 0 && on < items.length;
+}
+function closePdfModal(){ if(!window.__pdfBusy) $('#pdfsel-overlay').hidden = true; }
+function pdfSelectionFromModal(){
+  PDF_CAT.forEach((t,ti)=>{
+    t.items.forEach((it,ii)=>{
+      if(it.kids && it.kids.length){
+        it.kids.forEach(k=>{
+          const c = document.querySelector(`.pdfsel-kid[data-ti="${ti}"][data-ii="${ii}"][data-ci="${k.idx}"]`);
+          k.on = !!(c && c.checked);
+        });
+        it.on = it.kids.some(k=> k.on);
+        return;
+      }
+      const c = document.querySelector(`.pdfsel-item[data-ti="${ti}"][data-ii="${ii}"]`);
+      it.on = !!(c && c.checked);
+    });
+  });
+  return PDF_CAT;
+}
+function startPdfFromModal(){
+  const cat = pdfSelectionFromModal();
+  if(!cat.some(t=> t.items.some(i=> i.on))){ $('#pdfsel-msg').textContent = 'Marca al menos un elemento.'; return; }
+  $('#pdfsel-overlay').hidden = true;
+  exportPdfReport(cat);
 }
 
 /* ============ Informe PDF (todas las pestañas, con portada e índice) ============ */
@@ -4080,28 +4374,47 @@ function pdfPlanBreaks(totalH, maxH, cands, blocks, rowCands){
 /* Captura la pestaña visible (filtros + indicadores + contenido) como imagen
    y la trocea en páginas. Devuelve también los títulos de sus bloques para
    montar el índice. */
-/* Qué se deja fuera del informe PDF: pestañas completas y tablas concretas. */
-const PDF_SKIP_TABS = ['comparativa'];
 const PDF_SCALE = 3;          // nitidez de las capturas (2 = más ligero, 3-4 = más nítido)
 const PDF_JPEG_QUALITY = 0.92;
-const PDF_SKIP_TABLES = /^Detalle filtrado/i;   // listado de establecimientos del Resumen general
 
-async function pdfCaptureSection(tab, geom){
+async function pdfCaptureSection(tab, geom, items){
   const main = document.querySelector('main');
   const panel = document.getElementById('tab-'+tab.id);
 
   // Las tablas con scroll interno (y pocas filas) se muestran enteras en el informe.
   const restore = [];
-  // Oculta (solo durante la captura) las tablas excluidas y su título de sección
-  const hiddenEls = [];
-  panel.querySelectorAll('.table-card').forEach(tc=>{
-    const h = tc.querySelector('h3');
-    if(h && PDF_SKIP_TABLES.test(h.textContent.trim())){
-      const prev = tc.previousElementSibling;
-      [ (prev && prev.classList.contains('section-label')) ? prev : null, tc ].forEach(el=>{
-        if(el){ hiddenEls.push([el, el.style.display]); el.style.display = 'none'; }
-      });
+  // Oculta (solo durante la captura) los elementos que no se han elegido
+  const hiddenEls = [], gridFix = [];
+  const hideEl = el=>{ if(el && el.style.display!=='none'){ hiddenEls.push([el, el.style.display]); el.style.display = 'none'; } };
+  const isShown = el=> !el.hidden && el.style.display!=='none';
+  // Si los filtros generales no se ven en esta pestaña (Distancias), su título tampoco
+  { const fl = document.querySelector('main > .section-label'), fb = document.getElementById('filters');
+    if(fl && fb && (fb.hidden || fb.offsetParent === null)) hideEl(fl); }
+  (items||[]).forEach(it=>{
+    if(it.kids && it.kids.length && it.boxSel && it.on){
+      // grupo de indicadores con selección parcial: solo se ocultan las tarjetas no elegidas
+      const cards = Array.from(document.querySelectorAll(it.boxSel + ' .kpi'));
+      it.kids.forEach(k=>{ if(!k.on && cards[k.idx]) hideEl(cards[k.idx]); });
+    } else if(!it.on){
+      it.els().forEach(hideEl);
     }
+  });
+  // Los títulos de sección que se quedan sin contenido, también fuera
+  Array.from(panel.children).forEach((el, i, arr)=>{
+    if(!el.classList.contains('section-label')) return;
+    let any = false;
+    for(let k=i+1; k<arr.length && !arr[k].classList.contains('section-label'); k++){
+      const sib = arr[k];
+      if(!isShown(sib)) continue;
+      if(sib.matches('.grid-2, .dist-layout')){ if(Array.from(sib.children).some(isShown)) any = true; }
+      else any = true;
+    }
+    if(!any) hideEl(el);
+  });
+  // Si de una fila de dos tarjetas solo queda una, que ocupe todo el ancho
+  panel.querySelectorAll('.grid-2, .dist-layout').forEach(g=>{
+    const vis = Array.from(g.children).filter(isShown);
+    if(vis.length === 1 && g.children.length > 1){ gridFix.push([g, g.style.gridTemplateColumns]); g.style.gridTemplateColumns = '1fr'; }
   });
   panel.querySelectorAll('.table-scroll').forEach(sc=>{
     if(sc.closest('.dist-layout')) return;
@@ -4171,10 +4484,11 @@ async function pdfCaptureSection(tab, geom){
   } finally {
     restore.forEach(([sc,mh,ov])=>{ sc.style.maxHeight = mh; sc.style.overflow = ov; });
     hiddenEls.forEach(([el,d])=>{ el.style.display = d; });
+    gridFix.forEach(([g,v])=>{ g.style.gridTemplateColumns = v; });
   }
 }
 
-async function exportPdfReport(){
+async function exportPdfReport(cat){
   if(window.__pdfBusy) return;
   if(typeof DATA === 'undefined' || !DATA){ alert('Aún no hay datos cargados.'); return; }
   window.__pdfBusy = true;
@@ -4189,9 +4503,8 @@ async function exportPdfReport(){
   try{
     await ensurePdfLibs();
     const filterRows = getFilterSummaryRows().filter(r=> r[0] !== 'Fecha de exportación');
-    const tabs = Array.from(document.querySelectorAll('.tab-btn')).map(b=>({
-      id: b.dataset.tab, title: b.getAttribute('title') || b.textContent.trim()
-    })).filter(t=> !PDF_SKIP_TABS.includes(t.id));
+    const tabs = (cat || pdfCatalog()).filter(t=> t.items.some(i=> i.on))
+      .map(t=>({ id:t.id, title:t.title, items:t.items }));
 
     // Medidas de página (A4 apaisado, mm)
     const W = 297, H = 210, M = 10;
@@ -4208,7 +4521,7 @@ async function exportPdfReport(){
       switchTab(tabs[i].id);
       window.scrollTo(0,0);
       await pdfWaitPanelReady();
-      sections.push(await pdfCaptureSection(tabs[i], geom));
+      sections.push(await pdfCaptureSection(tabs[i], geom, tabs[i].items));
     }
 
     pdfSetProgress('Montando el PDF...', 0.85);
@@ -4275,7 +4588,7 @@ async function exportPdfReport(){
       y += Math.max(6.2, lines.length*4.6 + 1.6);
     });
     doc.setFontSize(8.5); doc.setTextColor(120);
-    const note = doc.splitTextToSize('La pestaña "Estudio de datos" se muestra siempre con el estado en "Todos". ' +
+    const note = doc.splitTextToSize('Las pestañas "Estudio de datos" y "Comparativa", si se incluyen, se muestran siempre con el estado en "Todos". ' +
       'Las tablas muy largas muestran sus primeras filas, igual que en pantalla.', W-2*M-12);
     doc.text(note, M+6, H-22);
 
