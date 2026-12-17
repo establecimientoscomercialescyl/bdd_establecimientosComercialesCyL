@@ -115,13 +115,41 @@ tbody tr:hover{background:var(--card-2)}.num{text-align:right}
 .map-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .empty-state-banner{background:var(--card);border:1px dashed var(--border);border-radius:var(--radius);padding:48px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--text-mute);margin-bottom:16px}
 .empty-state-banner[hidden]{display:none}.empty-state-banner h3{margin:0;color:var(--text);font-size:19px}.empty-state-banner p{margin:0;font-size:13.5px;max-width:460px}
-dialog{border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--text);padding:20px 22px;width:min(420px,92vw);box-shadow:var(--shadow)}
-dialog::backdrop{background:rgba(0,0,0,.55)}
-dialog h3{margin:0 0 8px;font-size:16px}dialog p{margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--text-mute)}
-dialog .opt{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:6px 0;cursor:pointer}dialog .opt small{color:var(--text-mute)}
-dialog .opt input{accent-color:var(--accent)}
-.dlg-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-#btn-pdf:disabled,#reload:disabled{opacity:.6;cursor:progress}
+/* ---------- ventanas de exportación e indicadores ---------- */
+.xl-overlay,.pdf-overlay{position:fixed;inset:0;z-index:2000;background:rgba(4,10,8,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.xl-overlay[hidden],.pdf-overlay[hidden]{display:none}
+.xl-box,.pdf-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);color:var(--text)}
+.xl-box{padding:24px 26px;width:min(540px,100%);max-height:calc(100vh - 40px);overflow:auto}
+.xl-box h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.xl-sub{margin:0 0 14px;font-size:13px;color:var(--text-mute)}
+.xl-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.xl-row{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);cursor:pointer}
+.xl-row:hover{border-color:var(--accent)}
+.xl-row input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent);flex:none}
+.xl-row b{display:block;font-size:13.5px;font-weight:600}.xl-row small{display:block;font-size:12px;color:var(--text-mute);margin-top:1px}
+.xl-opt{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-mute);padding:3px 2px 6px;cursor:pointer}
+.xl-opt input{width:15px;height:15px;accent-color:var(--accent)}
+.xl-opt.sep{padding-top:8px;border-top:1px dashed var(--border);margin-top:4px}
+.xl-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.xl-actions .xl-spacer{flex:1}
+.xl-msg{margin-top:12px;font-size:12.5px;color:var(--text-mute);min-height:1.2em}
+.xl-group{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.xl-sub-list{display:flex;flex-direction:column;gap:1px;padding:4px 0 2px 38px}
+.xl-item{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:3px 4px;cursor:pointer;color:var(--text)}
+.xl-item input{width:14px;height:14px;accent-color:var(--accent);flex:none}
+.xl-khead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.xl-exp{background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-mute);cursor:pointer;font-size:12px;padding:1px 9px;line-height:1.5}
+.xl-exp:hover{border-color:var(--accent);color:var(--text)}
+.xl-kids{display:flex;flex-direction:column;gap:1px;padding:2px 0 6px 26px}.xl-kids[hidden]{display:none}
+.xl-count{color:var(--text-mute);font-size:11.5px}
+.xl-radios{display:flex;gap:18px;flex-wrap:wrap;padding:2px 2px 6px}
+.xl-radios label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-mute);cursor:pointer}.xl-radios input{accent-color:var(--accent)}
+.pdf-box{padding:26px 30px;width:min(440px,100%);text-align:center}
+.pdf-box h3{margin:0 0 6px;font-size:16px;font-weight:600}.pdf-box p{margin:0 0 14px;font-size:13px;color:var(--text-mute);min-height:1.3em}
+.pdf-track{height:6px;border-radius:100px;background:var(--card-2);overflow:hidden}.pdf-bar{height:100%;width:0;background:var(--accent);transition:width .25s}
+.kpi-cfg{order:3;display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--border);border-radius:100px;color:var(--text-mute);cursor:pointer;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;padding:2px 11px}
+.kpi-cfg:hover{border-color:var(--accent);color:var(--text)}.kpi-cfg svg{width:13px;height:13px}
+.kpis-vacio{display:none}
+#btn-pdf:disabled,#btn-xl:disabled,#reload:disabled{opacity:.6;cursor:progress}
 footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size:12px}
 @media(max-width:700px){.table-head,.pager{padding-left:14px;padding-right:14px}thead th,tbody td{padding-left:12px;padding-right:12px}}
 </style>
@@ -153,8 +181,11 @@ footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size
         <svg id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.4M12 19.1v2.4M4.4 4.4l1.7 1.7M17.9 17.9l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.4 19.6l1.7-1.7M17.9 6.1l1.7-1.7"/></svg>
         <span id="theme-label">Modo claro</span>
       </button>
-      <button class="btn btn-ghost" id="btn-pdf" type="button" title="Exportar un informe en PDF con el resumen y el mapa">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span id="pdf-label">Exportar PDF</span>
+      <button class="btn btn-ghost" id="btn-pdf" type="button" title="Exportar un informe PDF con las pestañas y elementos que elijas (con índice)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Exportar PDF
+      </button>
+      <button class="btn btn-ghost" id="btn-xl" type="button" title="Exportar a Excel (con gráficos de Excel) lo que elijas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Exportar Excel
       </button>
       <button class="btn btn-primary" id="reload" title="Volver a pedir los datos a Google Sheets">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Actualizar datos
@@ -182,7 +213,7 @@ footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size
     <div class="filters-foot"><span class="count" id="count"></span><button class="link-btn" id="reset" type="button">Limpiar filtros</button></div>
   </div>
 
-  <div class="section-label">Indicadores</div>
+  <div class="section-label">Indicadores<button type="button" class="kpi-cfg" id="btn-kpicfg" title="Elegir qué indicadores se muestran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Elegir</button></div>
   <div class="kpis" id="kpis"></div>
 
 
@@ -217,13 +248,30 @@ footer{text-align:center;padding:26px 20px 40px;color:var(--text-mute);font-size
 </div>
 </div>
 
-<dialog id="pdfDlg">
-  <h3>Exportar informe en PDF</h3>
-  <p>Incluye las pestañas <b>Resumen general</b> y <b>Mapa</b>, con los filtros que tienes ahora. El listado no se incluye. El PDF lleva portada, índice con enlaces y marcadores.</p>
-  <label class="opt"><input type="radio" name="pdfTheme" value="light" checked> Tema claro <small>(recomendado para imprimir)</small></label>
-  <label class="opt"><input type="radio" name="pdfTheme" value="current"> Tema actual</label>
-  <div class="dlg-actions"><button class="btn btn-outline" id="pdfCancel" type="button">Cancelar</button><button class="btn btn-primary" id="pdfGo" type="button">Generar PDF</button></div>
-</dialog>
+<div class="pdf-overlay" id="pdf-overlay" hidden><div class="pdf-box"><h3>Generando informe PDF</h3><p id="pdf-msg">Preparando…</p><div class="pdf-track"><div class="pdf-bar" id="pdf-bar"></div></div></div></div>
+
+<div class="xl-overlay" id="kpicfg-overlay" hidden><div class="xl-box" role="dialog" aria-modal="true">
+  <h3>Indicadores</h3><p class="xl-sub">Marca los indicadores que quieres ver. La elección se guarda en este navegador.</p>
+  <div class="xl-list" id="kpicfg-list"></div>
+  <div class="xl-actions"><button type="button" class="link-btn" id="kpicfg-all">Mostrar todos</button><button type="button" class="link-btn" id="kpicfg-none">Ocultar todos</button><span class="xl-spacer"></span><button type="button" class="btn btn-primary" id="kpicfg-close">Listo</button></div>
+</div></div>
+
+<div class="xl-overlay" id="pdfsel-overlay" hidden><div class="xl-box" role="dialog" aria-modal="true">
+  <h3>Exportar informe PDF</h3><p class="xl-sub">Elige las pestañas y, dentro de cada una, los elementos que quieres incluir. El informe llevará portada (con los filtros aplicados) e índice. El listado no se incluye en el PDF.</p>
+  <div class="xl-list" id="pdfsel-list"></div>
+  <div class="xl-sub" style="margin:2px 0 4px">Colores del informe</div>
+  <div class="xl-radios"><label><input type="radio" name="pdfTheme" value="light" checked> Tema claro (recomendado para imprimir)</label><label><input type="radio" name="pdfTheme" value="current"> Tema actual</label></div>
+  <div class="xl-actions"><button type="button" class="link-btn" id="pdfsel-all">Todo</button><button type="button" class="link-btn" id="pdfsel-none">Nada</button><span class="xl-spacer"></span><button type="button" class="btn btn-outline" id="pdfsel-cancel">Cancelar</button><button type="button" class="btn btn-primary" id="pdfsel-go">Generar PDF</button></div>
+  <div class="xl-msg" id="pdfsel-msg"></div>
+</div></div>
+
+<div class="xl-overlay" id="xl-overlay" hidden><div class="xl-box" role="dialog" aria-modal="true">
+  <h3>Exportar a Excel</h3><p class="xl-sub">Elige las pestañas y los elementos que quieres incluir. Cada elemento genera su hoja y todas llevan arriba los filtros aplicados.</p>
+  <div class="xl-list" id="xl-list"></div>
+  <label class="xl-opt sep"><input type="checkbox" id="xl-graficos" checked> Incluir los gráficos (como gráficos de Excel editables, junto a sus datos)</label>
+  <div class="xl-actions"><button type="button" class="link-btn" id="xl-all">Todo</button><button type="button" class="link-btn" id="xl-none">Nada</button><span class="xl-spacer"></span><button type="button" class="btn btn-outline" id="xl-cancel">Cancelar</button><button type="button" class="btn btn-primary" id="xl-go">Exportar</button></div>
+  <div class="xl-msg" id="xl-msg"></div>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -333,7 +381,7 @@ function kpis(d){const a=d.filter(r=>r.act).length,y=new Date().getFullYear(),pf
   const k=(t,v,s,ic,c)=>`<div class="kpi"><div class="kpi-icon" style="--kpi-bg:color-mix(in srgb,var(--${c}) 16%,transparent);--kpi-color:var(--${c})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></div><div class="label">${t}</div><div class="value">${v}</div><div class="foot">${s}</div></div>`;
   $('kpis').innerHTML=k('Establecimientos',fmt(d.length),'según filtros','store','c2')+k('Activos',fmt(a),pc(a,d.length)+' del total','ok','c1')+
    k('De baja',fmt(d.length-a),pc(d.length-a,d.length)+' del total','no','c3')+k('Municipios con servicio',fmt(mun),'con al menos un establecimiento','pin','c4')+
-   k('Titulares mujer',pc(mu,pf.length),fmt(mu)+' de '+fmt(pf.length)+' personas físicas','user','c8')+k('Altas en '+y,fmt(al),fmt(ba)+' bajas en '+y,'trend','c5')}
+   k('Titulares mujer',pc(mu,pf.length),fmt(mu)+' de '+fmt(pf.length)+' personas físicas','user','c8')+k('Altas en '+y,fmt(al),fmt(ba)+' bajas en '+y,'trend','c5');kpiApply()}
 
 function charts_(d){
   const g={};d.forEach(r=>{(g[r.prov]??={a:0,c:0})[r.act?'a':'c']++});
@@ -383,19 +431,437 @@ $('csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',h=['no
   const rows=LIST.map(r=>[r.nombre_comercial,r.sec,r.cn,r.direccion,r.c_p,r.mun,r.prov,r.act?'Activo':'De baja',r.fecha_alta,r.fecha_baja].map(q).join(';'));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+h.join(';')+'\n'+rows.join('\n')],{type:'text/csv'}));a.download='servicios_proximidad.csv';a.click()};
 
-// ---- exportar informe a PDF (portada, índice, Resumen general y Mapa) ----
-const LIBS={pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',h2c:'https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js'};
-const loadJS=src=>new Promise((ok,ko)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.appendChild(e)});
-const libs=async()=>{if(!window.jspdf)await loadJS(LIBS.pdf);if(!window.html2canvas)await loadJS(LIBS.h2c)};
+// ====== Exportar a PDF y a Excel, y elegir indicadores ======
+function loadScriptWithFallback(urls,g){return new Promise((ok,ko)=>{let i=0;const next=()=>{if(typeof window[g]!=='undefined')return ok();if(i>=urls.length)return ko(new Error('No se pudo cargar '+g));const e=document.createElement('script');e.src=urls[i++];e.onload=()=>typeof window[g]!=='undefined'?ok():next();e.onerror=next;document.head.appendChild(e)};next()})}
+const escapeHtml=esc;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rgb=h=>{h=String(h).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
-const pdfMsg=t=>{$('pdf-label').textContent=t};
-async function snap(el,scale){const c=await html2canvas(el,{scale,backgroundColor:css('--bg'),useCORS:true,logging:false});return{url:c.toDataURL('image/png'),w:c.width,h:c.height}}
-function filtrosTxt(){const L=[],m=(id,n)=>{const s=[...MS[id].sel];if(s.length)L.push([n,s.length>6?s.slice(0,6).join(', ')+' y '+(s.length-6)+' más':s.join(', ')])};
+const libsPDF=()=>Promise.all([loadScriptWithFallback(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'],'jspdf'),
+  loadScriptWithFallback(['https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js','https://unpkg.com/html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js'],'html2canvas')]);
+
+// ---- indicadores visibles ----
+const KPI_DEFS=[['total','Establecimientos'],['act','Activos'],['baja','De baja'],['mun','Municipios con servicio'],['mujer','Titulares mujer'],['altas','Altas del año']];
+const KPI_KEY='prox_kpis_ocultos';let KPI_OFF=[];try{KPI_OFF=JSON.parse(localStorage.getItem(KPI_KEY)||'[]')||[]}catch(e){}
+const kpiSave=()=>{try{localStorage.setItem(KPI_KEY,JSON.stringify(KPI_OFF))}catch(e){}};
+function kpiApply(){const box=$('kpis');[...box.children].forEach((el,i)=>{const k=KPI_DEFS[i]&&KPI_DEFS[i][0];el.dataset.key=k;el.style.display=KPI_OFF.includes(k)?'none':''});
+  box.classList.toggle('kpis-vacio',KPI_DEFS.every(d=>KPI_OFF.includes(d[0])))}
+const kpiLabel=el=>{const l=el.querySelector('.label');return l?l.textContent.replace(/\s+/g,' ').trim():''};
+function kpiKids(){return [...$('kpis').children].filter(el=>el.dataset.key&&!KPI_OFF.includes(el.dataset.key)).map(el=>({key:el.dataset.key,label:kpiLabel(el)}))}
+function kpiCfgOpen(){const box=$('kpis');
+  $('kpicfg-list').innerHTML=KPI_DEFS.map(([k],i)=>{const el=box.children[i];return `<label class="xl-row"><input type="checkbox" class="kpicfg-cb" data-key="${k}" ${KPI_OFF.includes(k)?'':'checked'}><span><b>${esc(el?kpiLabel(el):KPI_DEFS[i][1])}</b></span></label>`}).join('');
+  $('kpicfg-overlay').hidden=false}
+function kpiCfgRead(){KPI_OFF=[...document.querySelectorAll('.kpicfg-cb')].filter(c=>!c.checked).map(c=>c.dataset.key);kpiSave();kpiApply()}
+$('btn-kpicfg').onclick=kpiCfgOpen;
+$('kpicfg-list').onchange=kpiCfgRead;
+$('kpicfg-all').onclick=()=>{document.querySelectorAll('.kpicfg-cb').forEach(c=>c.checked=true);kpiCfgRead()};
+$('kpicfg-none').onclick=()=>{document.querySelectorAll('.kpicfg-cb').forEach(c=>c.checked=false);kpiCfgRead()};
+$('kpicfg-close').onclick=()=>{$('kpicfg-overlay').hidden=true};
+
+// ---- catálogo de elementos y selector (común a Excel y PDF) ----
+const RES_ITEMS=[['cProv','Establecimientos por provincia'],['cSec','Sector comercial'],['cEvo','Altas y bajas por año'],['cGen','Género del titular'],['cMun','Top 10 municipios'],['cCn','Top 10 CNAE'],['tProv','Resumen por provincia (tabla)']];
+function catalog(mode){const kids=kpiKids();
+  const c=[{id:'resumen',title:'Resumen general',info:'Indicadores, gráficos y tabla por provincia',items:[{key:'kpis',label:'Indicadores',kids,on:true},...RES_ITEMS.map(([key,label])=>({key,label,on:true}))]}];
+  const m=[];if(mode==='pdf')m.push({key:'kpis',label:'Indicadores',kids,on:false});
+  m.push({key:'mapa',label:mode==='xl'?'Puntos del mapa (coordenadas)':'Mapa de establecimientos',on:true});
+  c.push({id:'mapa',title:'Mapa',info:mode==='xl'?'Un punto por establecimiento con coordenadas':'Mapa con activos y bajas',items:m});
+  if(mode==='xl')c.push({id:'listado',title:'Listado',info:'Establecimientos que cumplen los filtros',items:[{key:'lista',label:'Listado completo de establecimientos',on:true}]});
+  return c}
+function kRow(ns,ti,ii,it){const id=`${ns}-${ti}-${ii}`;return `<div class="xl-kgroup"><div class="xl-khead"><label class="xl-item"><input type="checkbox" class="${ns}-item" data-ti="${ti}" data-ii="${ii}" ${it.on?'checked':''}> ${esc(it.label)} <span class="xl-count">(${it.kids.length})</span></label><button type="button" class="xl-exp" data-kids="${id}" title="Elegir los indicadores uno a uno">▾</button></div><div class="xl-kids" id="kids-${id}" hidden>${it.kids.map(k=>`<label class="xl-item"><input type="checkbox" class="${ns}-kid" data-ti="${ti}" data-ii="${ii}" data-key="${k.key}" ${it.on?'checked':''}> ${esc(k.label)}</label>`).join('')}</div></div>`}
+function selHtml(ns,cat){return cat.map((t,ti)=>`<div class="xl-group"><label class="xl-row"><input type="checkbox" class="${ns}-tab" data-ti="${ti}" checked><span><b>${esc(t.title)}</b><small>${esc(t.info)}</small></span></label><div class="xl-sub-list">${t.items.map((it,ii)=>it.kids&&it.kids.length?kRow(ns,ti,ii,it):`<label class="xl-item"><input type="checkbox" class="${ns}-item" data-ti="${ti}" data-ii="${ii}" ${it.on?'checked':''}> ${esc(it.label)}</label>`).join('')}</div></div>`).join('')}
+const q$=(sel)=>[...document.querySelectorAll(sel)];
+function syncTab(ns,ti){const its=q$(`.${ns}-item[data-ti="${ti}"]`),on=its.filter(i=>i.checked||i.indeterminate).length,tb=document.querySelector(`.${ns}-tab[data-ti="${ti}"]`);tb.checked=on>0;tb.indeterminate=on>0&&its.some(i=>!i.checked||i.indeterminate)}
+function syncItem(ns,ti,ii){const kids=q$(`.${ns}-kid[data-ti="${ti}"][data-ii="${ii}"]`);if(!kids.length)return;const it=document.querySelector(`.${ns}-item[data-ti="${ti}"][data-ii="${ii}"]`),on=kids.filter(k=>k.checked).length;it.checked=on>0;it.indeterminate=on>0&&on<kids.length}
+function wireSel(ns,root){
+  root.addEventListener('click',e=>{const b=e.target.closest('.xl-exp');if(!b)return;const bx=$('kids-'+b.dataset.kids);bx.hidden=!bx.hidden;b.textContent=bx.hidden?'▾':'▴'});
+  root.addEventListener('change',e=>{const t=e.target,ti=t.dataset.ti,ii=t.dataset.ii;
+    if(t.classList.contains(ns+'-tab')){q$(`.${ns}-item[data-ti="${ti}"]`).forEach(i=>{i.checked=t.checked;i.indeterminate=false});q$(`.${ns}-kid[data-ti="${ti}"]`).forEach(k=>k.checked=t.checked);t.indeterminate=false}
+    else if(t.classList.contains(ns+'-item')){q$(`.${ns}-kid[data-ti="${ti}"][data-ii="${ii}"]`).forEach(k=>k.checked=t.checked);t.indeterminate=false;syncTab(ns,ti)}
+    else if(t.classList.contains(ns+'-kid')){syncItem(ns,ti,ii);syncTab(ns,ti)}})}
+function setAll(ns,v){q$(`.${ns}-tab,.${ns}-item,.${ns}-kid`).forEach(c=>{c.checked=v;c.indeterminate=false})}
+function readSel(ns,cat){const out={};
+  cat.forEach((t,ti)=>t.items.forEach((it,ii)=>{const c=document.querySelector(`.${ns}-item[data-ti="${ti}"][data-ii="${ii}"]`);let on=!!(c&&c.checked),kids=null;
+    if(it.kids&&it.kids.length){kids=new Set(q$(`.${ns}-kid[data-ti="${ti}"][data-ii="${ii}"]`).filter(k=>k.checked).map(k=>k.dataset.key));on=kids.size>0}
+    if(on)(out[t.id]=out[t.id]||{})[it.key]={kids}}));return out}
+function openSel(ns,mode,listId,overlayId){if(!DATA.length){alert('Todavía no hay datos cargados.');return}
+  const cat=CAT[ns]=catalog(mode);$(listId).innerHTML=selHtml(ns,cat);
+  cat.forEach((t,ti)=>{t.items.forEach((it,ii)=>syncItem(ns,ti,ii));syncTab(ns,ti)});$(overlayId).hidden=false}
+const CAT={};
+
+// ---- filtros y utilidades ----
+function filtrosTxt(full){const L=[],m=(id,n)=>{const s=[...MS[id].sel];if(s.length)L.push([n,(s.length>6&&!full)?s.slice(0,6).join(', ')+' y '+(s.length-6)+' más':s.join(', ')])};
   m('fProv','Provincia');m('fMun','Municipio');m('fSec','Sector comercial');m('fCn','CNAE');m('fGen','Género del titular');
   const e=$('fEst').value;L.push(['Estado',e==='all'?'Todos':e==='1'?'Activos':'De baja']);
   const mn=$('fMin').value,mx=$('fMax').value;if(mn||mx)L.push(['Habitantes del municipio',(mn||'0')+' a '+(mx||'sin límite')]);
   if($('fQ').value.trim())L.push(['Búsqueda','"'+$('fQ').value.trim()+'"']);return L}
+function getFilterSummaryRows(){const m=Object.fromEntries(filtrosTxt(true));
+  const r=[['Provincia',m['Provincia']||'Todas'],['Municipio',m['Municipio']||'Todos'],['Sector comercial',m['Sector comercial']||'Todos'],['CNAE',m['CNAE']||'Todos'],['Género del titular',m['Género del titular']||'Todos'],['Estado',m['Estado']],['Habitantes del municipio',m['Habitantes del municipio']||'Todos']];
+  if(m['Búsqueda'])r.push(['Búsqueda',m['Búsqueda']]);r.push(['Fecha de exportación',new Date().toLocaleString('es-ES')]);return r}
+const today=()=>new Date().toISOString().slice(0,10);
+
+// ====== EXCEL (gráficos nativos de Excel, mismo método que en Minorista) ======
+function ensureExcelJS(){
+  if(typeof ExcelJS !== 'undefined') return Promise.resolve();
+  if(!window.__exceljsReady){
+    window.__exceljsReady = loadScriptWithFallback([
+      'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',
+      'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+      'https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js'
+    ], 'ExcelJS');
+  }
+  return window.__exceljsReady;
+}
+
+
+function uniqueSheetName(raw, used){
+  let base = raw.replace(/[:\\\/\?\*\[\]]/g,'').trim().slice(0,31) || 'Hoja';
+  let name = base, i=2;
+  while(used.has(name)){ const suf = '_'+i; name = base.slice(0,31-suf.length)+suf; i++; }
+  used.add(name);
+  return name;
+}
+
+/* Nombre de tabla de Excel válido: solo letras/números/guion bajo,
+   empieza por letra, y sin repetirse dentro del set "used" dado. */
+function uniqueExcelName(raw, used, maxLen){
+  let base = raw.replace(/[^A-Za-z0-9_]/g,'_').replace(/^[^A-Za-z]+/,'') || 'Hoja';
+  base = base.slice(0, maxLen);
+  let name = base, i=2;
+  while(used.has(name)){ name = base.slice(0, maxLen-4)+'_'+i; i++; }
+  used.add(name);
+  return name;
+}
+
+
+function ensureJSZip(){
+  if(typeof JSZip !== 'undefined') return Promise.resolve();
+  return loadScriptWithFallback([
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+    'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+  ], 'JSZip');
+}
+
+const XL_NUM = /^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+(,\d+)?$/;
+const XL_PCT = /^-?\d{1,3}(\.\d{3})*(,\d+)?\s?%$|^-?\d+(,\d+)?\s?%$/;
+const XL_KM  = /^-?\d{1,3}(\.\d{3})*(,\d+)?\s?km$|^-?\d+(,\d+)?\s?km$/i;
+function xlParseNum(str){ return Number(String(str).replace(/%|km/gi,'').trim().replace(/\./g,'').replace(',','.')); }
+
+/* Convierte los textos con formato español ("1.285", "7,4", "12,5%") en
+   números reales de Excel, columna a columna (solo si TODA la columna lo es). */
+function xlCoerceAOA(aoa){
+  const header = aoa[0], rows = aoa.slice(1).map(r=> r.slice());
+  const formats = header.map(()=> null);
+  for(let c=0;c<header.length;c++){
+    const vals = rows.map(r=> r[c]).filter(v=> v!=='' && v!==null && v!==undefined && v!=='—');
+    if(!vals.length) continue;
+    const strs = vals.filter(v=> typeof v==='string');
+    if(strs.length !== vals.length) continue;
+    const isPct = strs.every(v=> XL_PCT.test(v.trim()));
+    const isKm  = !isPct && strs.every(v=> XL_KM.test(v.trim()));
+    const isNum = !isPct && !isKm && strs.every(v=> XL_NUM.test(v.trim()));
+    if(!isPct && !isKm && !isNum) continue;
+    const re = isPct ? XL_PCT : (isKm ? XL_KM : XL_NUM);
+    const dec = Math.max(...strs.map(v=>{ const m = v.replace(/%|km/gi,'').trim().split(','); return m[1] ? m[1].length : 0; }));
+    rows.forEach(r=>{
+      const v = r[c];
+      if(typeof v==='string' && re.test(v.trim())) r[c] = isPct ? xlParseNum(v)/100 : xlParseNum(v);
+    });
+    const base = '#,##0' + (dec? '.'+'0'.repeat(dec) : '');
+    formats[c] = isPct ? ('0.' + '0'.repeat(Math.max(1,dec)) + '%') : (isKm ? base + '" km"' : base);
+  }
+  return { aoa:[header, ...rows], formats };
+}
+/* Cabeceras no vacías y sin repetir (Excel lo exige en las tablas). */
+function xlCleanHeader(header, firstName){
+  const seen = new Set();
+  return header.map((h,i)=>{
+    let t = String(h==null?'':h).replace(/\s+/g,' ').replace(/[▲▼↑↓]/g,'').trim();
+    if(!t) t = (i===0 && firstName) ? firstName : 'Columna '+(i+1);
+    let base = t, k = 2;
+    while(seen.has(t)){ t = base+' ('+k+')'; k++; }
+    seen.add(t);
+    return t;
+  });
+}
+
+const XL_CNS = 'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+const xmlEsc = t=> String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function xlColL(n){ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+const xlFill = hex=> `<a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>`;
+const xlStrRef = (f, vals)=> `<c:strRef><c:f>${xmlEsc(f)}</c:f><c:strCache><c:ptCount val="${vals.length}"/>${vals.map((v,i)=>`<c:pt idx="${i}"><c:v>${xmlEsc(v)}</c:v></c:pt>`).join('')}</c:strCache></c:strRef>`;
+const xlNumRef = (f, vals, fmt)=> `<c:numRef><c:f>${xmlEsc(f)}</c:f><c:numCache><c:formatCode>${xmlEsc(fmt||'General')}</c:formatCode><c:ptCount val="${vals.length}"/>${vals.map((v,i)=> (typeof v==='number' && isFinite(v)) ? `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>` : '').join('')}</c:numCache></c:numRef>`;
+const xlTitleXml = (t, sz, bold)=> `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${bold?1:0}"/></a:pPr><a:r><a:rPr lang="es-ES" sz="${sz}" b="${bold?1:0}"/><a:t>${xmlEsc(t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`;
+const XL_PAL = ['0D9488','D97706','E11D48','65A30D','EA580C','A8895A','16A34A','DB2777'];
+const XL_LBL_VAL = '<c:dLbls><c:numFmt formatCode="#,##0;-#,##0;;" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>';
+const XL_LBL_PCT = '<c:dLbls><c:numFmt formatCode="#,##0" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>';
+const xlLineLbl = k=> '<c:dLbls><c:numFmt formatCode="#,##0;-#,##0;;" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:dLblPos val="' + (k===0 ? 't' : 'b') + '"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>';
+
+function xlChartXml(job){
+  const { spec, aoa, headerRow, sheetName } = job;
+  const n = aoa.length - 1, r1 = headerRow + 1, r2 = headerRow + n;
+  const sq = "'" + sheetName.replace(/'/g, "''") + "'";
+  const L = c=> xlColL(c+1);
+  const rng = c=> `${sq}!$${L(c)}$${r1}:$${L(c)}$${r2}`;
+  const hdr = c=> `${sq}!$${L(c)}$${headerRow}`;
+  const body = aoa.slice(1);
+  const cats = body.map(r=> r[0]);
+  const vals = c=> body.map(r=> r[c]);
+  const AX1 = 500001, AX2 = 500002;
+  let plot = '', legend = '';
+
+  if(spec.kind === 'bar' || spec.kind === 'line'){
+    const isBar = spec.kind === 'bar';
+    const multi = spec.series.length > 1;
+    const sers = spec.series.map((s,k)=>{
+      const color = s.color || XL_PAL[k % XL_PAL.length];
+      const dpts = (isBar && s.colors && s.colors.some(Boolean))
+        ? cats.map((_,i)=>`<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr>${xlFill(s.colors[i % s.colors.length] || color)}</c:spPr></c:dPt>`).join('') : '';
+      const head = `<c:idx val="${k}"/><c:order val="${k}"/><c:tx>${xlStrRef(hdr(s.col), [aoa[0][s.col]])}</c:tx>`;
+      const data = `<c:cat>${xlStrRef(rng(0), cats)}</c:cat><c:val>${xlNumRef(rng(s.col), vals(s.col), '#,##0')}</c:val>`;
+      return isBar
+        ? `<c:ser>${head}<c:spPr>${xlFill(color)}</c:spPr><c:invertIfNegative val="0"/>${dpts}${XL_LBL_VAL}${data}</c:ser>`
+        : `<c:ser>${head}<c:spPr><a:ln w="28575" cap="rnd">${xlFill(color)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr>${xlFill(color)}</c:spPr></c:marker>${xlLineLbl(k)}${data}<c:smooth val="0"/></c:ser>`;
+    }).join('');
+    const horiz = isBar && spec.horizontal;
+    const chartEl = isBar
+      ? `<c:barChart><c:barDir val="${horiz ? 'bar' : 'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${sers}<c:gapWidth val="60"/><c:axId val="${AX1}"/><c:axId val="${AX2}"/></c:barChart>`
+      : `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers}<c:marker val="1"/><c:axId val="${AX1}"/><c:axId val="${AX2}"/></c:lineChart>`;
+    const catAx = `<c:catAx><c:axId val="${AX1}"/><c:scaling><c:orientation val="${horiz ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="0"/><c:axPos val="${horiz ? 'l' : 'b'}"/>${spec.xTitle ? xlTitleXml(spec.xTitle, 1000, false) : ''}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${AX2}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
+    const valAx = `<c:valAx><c:axId val="${AX2}"/><c:scaling><c:orientation val="minMax"/>${isBar ? '<c:min val="0"/>' : ''}</c:scaling><c:delete val="0"/><c:axPos val="${horiz ? 'b' : 'l'}"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="D9D9D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>${spec.yTitle ? xlTitleXml(spec.yTitle, 1000, false) : ''}<c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${AX1}"/><c:crosses val="${horiz ? 'max' : 'autoZero'}"/><c:crossBetween val="between"/></c:valAx>`;
+    plot = chartEl + catAx + valAx;
+    if(multi) legend = '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>';
+  }
+  else if(spec.kind === 'doughnut' || spec.kind === 'pie'){
+    const s = spec.series[0], cols = (s.colors && s.colors.some(Boolean)) ? s.colors : XL_PAL;
+    const dpts = cats.map((_,i)=>`<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/><c:spPr>${xlFill(cols[i % cols.length] || XL_PAL[i % XL_PAL.length])}<a:ln w="19050"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:dPt>`).join('');
+    const ser = `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx>${xlStrRef(hdr(s.col), [aoa[0][s.col]])}</c:tx>${dpts}${XL_LBL_PCT}<c:cat>${xlStrRef(rng(0), cats)}</c:cat><c:val>${xlNumRef(rng(s.col), vals(s.col), '#,##0')}</c:val></c:ser>`;
+    plot = spec.kind === 'doughnut'
+      ? `<c:doughnutChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`
+      : `<c:pieChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/></c:pieChart>`;
+    legend = '<c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend>';
+  }
+  else if(spec.kind === 'scatter'){
+    const color = (spec.series[0] && spec.series[0].color) || 'EC4899';
+    const ser = `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx>${xlStrRef(hdr(2), [aoa[0][2]])}</c:tx><c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="6"/><c:spPr>${xlFill(color)}<a:ln w="9525">${xlFill(color)}</a:ln></c:spPr></c:marker><c:xVal>${xlNumRef(rng(1), vals(1), '#,##0')}</c:xVal><c:yVal>${xlNumRef(rng(2), vals(2), '#,##0')}</c:yVal><c:smooth val="0"/></c:ser>`;
+    const ax = (id, cross, pos, title, log)=> `<c:valAx><c:axId val="${id}"/><c:scaling>${log ? '<c:logBase val="10"/>' : ''}<c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E5E5E5"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>${title ? xlTitleXml(title, 1000, false) : ''}<c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${cross}"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>`;
+    plot = `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${ser}<c:axId val="${AX1}"/><c:axId val="${AX2}"/></c:scatterChart>`
+         + ax(AX1, AX2, 'b', spec.xTitle || aoa[0][1], spec.logX) + ax(AX2, AX1, 'l', spec.yTitle || aoa[0][2], false);
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace ${XL_CNS}><c:roundedCorners val="0"/><c:chart>${xlTitleXml(spec.title, 1200, true)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}</c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${xlFill('FFFFFF')}<a:ln w="9525">${xlFill('D9D9D9')}</a:ln></c:spPr></c:chartSpace>`;
+}
+
+/* Inserta los gráficos en el .xlsx (que es un zip): gráfico + dibujo + enlaces en la hoja. */
+async function xlInjectCharts(buffer, jobs){
+  await ensureJSZip();
+  const zip = await JSZip.loadAsync(buffer);
+  const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const parser = new DOMParser();
+  const readXml = async path=> parser.parseFromString(await zip.file(path).async('string'), 'application/xml');
+  const wbDoc = await readXml('xl/workbook.xml'), relDoc = await readXml('xl/_rels/workbook.xml.rels');
+  const target = {};
+  Array.from(relDoc.getElementsByTagName('Relationship')).forEach(r=> target[r.getAttribute('Id')] = r.getAttribute('Target'));
+  const sheetFile = {};
+  Array.from(wbDoc.getElementsByTagName('sheet')).forEach(sh=>{
+    let t = target[sh.getAttributeNS(NS_R, 'id')] || '';
+    t = t.replace(/^\/?(xl\/)?/, '');
+    sheetFile[sh.getAttribute('name')] = 'xl/' + t;
+  });
+
+  let ctypes = await zip.file('[Content_Types].xml').async('string');
+  let k = 0;
+  for(const job of jobs){
+    const path = sheetFile[job.sheetName];
+    if(!path || !zip.file(path)) throw new Error('No se encuentra la hoja ' + job.sheetName);
+    k++;
+    zip.file(`xl/charts/chart${k}.xml`, xlChartXml(job));
+    const c0 = job.nCols + 1, r0 = Math.max(0, job.headerRow - 1);       // a la derecha de la tabla, a la altura de su cabecera
+    zip.file(`xl/drawings/drawing${k}.xml`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>${c0}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r0}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${c0+10}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r0+20}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Gráfico ${k}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="${NS_R}" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>`);
+    zip.file(`xl/drawings/_rels/drawing${k}.xml.rels`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/chart" Target="../charts/chart${k}.xml"/></Relationships>`);
+
+    // enlace de la hoja con su dibujo
+    const relPath = path.replace('worksheets/', 'worksheets/_rels/') + '.rels';
+    const newRel = `<Relationship Id="rIdXlChart${k}" Type="${NS_R}/drawing" Target="../drawings/drawing${k}.xml"/>`;
+    if(zip.file(relPath)){
+      let rx = await zip.file(relPath).async('string');
+      rx = rx.replace('</Relationships>', newRel + '</Relationships>');
+      zip.file(relPath, rx);
+    } else {
+      zip.file(relPath, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${newRel}</Relationships>`);
+    }
+    let sx = await zip.file(path).async('string');
+    if(!/xmlns:r=/.test(sx.slice(0, 600))) sx = sx.replace('<worksheet ', `<worksheet xmlns:r="${NS_R}" `);
+    const tag = `<drawing r:id="rIdXlChart${k}"/>`;
+    sx = sx.includes('<tableParts') ? sx.replace('<tableParts', tag + '<tableParts') : sx.replace('</worksheet>', tag + '</worksheet>');
+    zip.file(path, sx);
+
+    ctypes = ctypes.replace('</Types>',
+      `<Override PartName="/xl/charts/chart${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>` +
+      `<Override PartName="/xl/drawings/drawing${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>`);
+  }
+  zip.file('[Content_Types].xml', ctypes);
+  return await zip.generateAsync({ type:'arraybuffer', compression:'DEFLATE' });
+}
+
+async function downloadExcelWorkbook(tables, filename){
+  try{
+    await ensureExcelJS();
+  }catch(err){
+    alert('No se ha podido cargar la librería necesaria para exportar a Excel. Comprueba la conexión a internet y vuelve a intentarlo.');
+    return;
+  }
+
+  const summaryRows = getFilterSummaryRows();
+
+  // useImages=false: los gráficos van como gráficos de Excel (se insertan después);
+  // useImages=true: plan B, imagen junto a la tabla.
+  const build = async (useImages)=>{
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Panel de Servicios de Proximidad · Castilla y León';
+  wb.created = new Date();
+  const usedSheetNames = new Set();
+  const usedTableNames = new Set();
+  const jobs = [];
+
+  tables.forEach(t=>{
+    const sRows = t.summaryRows || summaryRows;
+    const sheetName = uniqueSheetName(t.title, usedSheetNames);
+    const ws = wb.addWorksheet(sheetName);
+
+    // --- Bloque "Filtros aplicados" ---
+    const titleRow = ws.addRow(['Filtros aplicados']);
+    titleRow.getCell(1).font = { bold:true, size:12 };
+    ws.mergeCells(1,1,1,2);
+    sRows.forEach(([label, value])=>{
+      const row = ws.addRow([label, value]);
+      row.getCell(1).font = { bold:true };
+      row.getCell(1).alignment = { vertical:'top' };
+      row.getCell(2).alignment = { vertical:'top', wrapText:true };
+    });
+    ws.addRow([]); // separación en blanco antes de la tabla
+
+    // --- Tabla de datos (tabla nativa de Excel, con filtro y bandas) ---
+    const aoa = t.aoa || t.getAOA();
+    const header = aoa[0];
+    const dataRows = aoa.slice(1);
+    const startRow = ws.rowCount + 1;
+    const tableName = uniqueExcelName('Tabla_'+t.title, usedTableNames, 30);
+
+    ws.addTable({
+      name: tableName,
+      ref: `A${startRow}`,
+      headerRow: true,
+      style: { theme:'TableStyleMedium9', showRowStripes:true },
+      columns: header.map(h=>({ name: String(h) })),
+      rows: dataRows
+    });
+    // Gráfico nativo: se enlaza a las celdas de la tabla (se inserta tras guardar el libro)
+    if(!useImages && t.chart){
+      jobs.push({ sheetName, headerRow:startRow, nCols:header.length, aoa:[header, ...dataRows], spec:t.chart });
+    }
+    // Plan B: gráfico como imagen, a la derecha de la tabla
+    if(useImages && t.image){
+      const imgId = wb.addImage({ base64: t.image.data, extension: 'png' });
+      ws.addImage(imgId, { tl:{ col: header.length + 1, row: Math.max(0, startRow-1) }, ext:{ width:t.image.w, height:t.image.h } });
+    }
+    // Mapa de calor: escala de color verde-rojo sobre los valores
+    if(t.heat && dataRows.length && header.length > 1){
+      const colL = n=>{ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+      const good = 'FF63BE7B', mid = 'FFFFEB84', bad = 'FFF8696B';
+      ws.addConditionalFormatting({
+        ref: `B${startRow+1}:${colL(header.length)}${startRow+dataRows.length}`,
+        rules: [{ type:'colorScale', cfvo:[{type:'min'},{type:'percentile',value:50},{type:'max'}],
+                  color:[{argb: t.heat.goodIsHigh ? bad : good},{argb:mid},{argb: t.heat.goodIsHigh ? good : bad}] }]
+      });
+    }
+    // Formatos numéricos por columna (si la hoja los trae)
+    if(t.formats){
+      t.formats.forEach((fm, c)=>{
+        if(!fm) return;
+        for(let i=0;i<dataRows.length;i++){
+          const cell = ws.getCell(startRow+1+i, c+1);
+          if(typeof cell.value === 'number') cell.numFmt = fm;
+        }
+      });
+    }
+
+    // Anchos de columna aproximados según el contenido más largo.
+    const colCount = Math.max(header.length, 2);
+    for(let c=1;c<=colCount;c++){
+      let maxLen = String(header[c-1]??'').length + 2;
+      dataRows.forEach(r=>{ const len = String(r[c-1]??'').length + 2; if(len>maxLen) maxLen = len; });
+      ws.getColumn(c).width = Math.min(Math.max(maxLen, 10), 42);
+    }
+    if(ws.getColumn(1).width < 26) ws.getColumn(1).width = 26;
+    if(ws.getColumn(2).width < 34) ws.getColumn(2).width = 34;
+  });
+
+  return { buffer: await wb.xlsx.writeBuffer(), jobs };
+  };
+
+  let out = await build(false);
+  let fallback = false;
+  if(out.jobs.length){
+    try{
+      out.buffer = await xlInjectCharts(out.buffer, out.jobs);
+    }catch(err){
+      console.error('No se pudieron crear los gráficos de Excel:', err);
+      out = await build(true);                  // plan B: imágenes
+      fallback = true;
+    }
+  }
+  const buffer = out.buffer;
+  const blob = new Blob([buffer], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=> URL.revokeObjectURL(url), 2000);
+  if(fallback) alert('No se han podido crear los gráficos editables de Excel (falta una librería o no hay conexión). Se han incluido como imagen junto a sus datos.');
+}
+
+
+const XL_LIGHT=['0D9488','D97706','E11D48','65A30D','EA580C','A8895A','16A34A','DB2777'];
+function chartAOA(id,first,valName){const ch=charts[id];if(!ch)return null;const ds=ch.data.datasets,head=[first,...ds.map(d=>d.label||valName||'Valor')];
+  const rows=(ch.data.labels||[]).map((l,i)=>[String(l),...ds.map(d=>d.data[i]==null?'':d.data[i])]);return rows.length?xlCleanHeader(head)&&[xlCleanHeader(head),...rows]:null}
+function domTableAOA(id,first){const t=$(id);if(!t)return null;const head=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+  const rows=[...t.querySelectorAll('tbody tr')].map(tr=>[...tr.children].map(td=>td.textContent.replace(/\s+/g,' ').trim()));if(!rows.length||rows[0].length<2)return null;
+  const h=xlCleanHeader(head,first),c=xlCoerceAOA([h,...rows]);return c}
+function kpiAOA(keys){const rows=[];[...$('kpis').children].forEach(el=>{if(!el.dataset.key||!keys.has(el.dataset.key))return;const q=c=>{const e=el.querySelector(c);return e?e.textContent.replace(/\s+/g,' ').trim():''};
+    const raw=q('.value');rows.push([q('.label'),XL_NUM.test(raw)?xlParseNum(raw):raw,q('.foot')])});return rows.length?[['Indicador','Valor','Detalle'],...rows]:null}
+function xlTables(sel,withCharts){const SUM=getFilterSummaryRows(),out=[],R=sel.resumen||{},M=sel.mapa||{},L=sel.listado||{};
+  const add=(title,aoa,formats,extra)=>{if(!aoa||aoa.length<2)return;out.push(Object.assign({title,aoa,formats:formats||aoa[0].map(()=>null),summaryRows:SUM},extra||{}))};
+  const ch=(kind,title,series,x)=>withCharts?{chart:Object.assign({kind,horizontal:false,title,xTitle:'',yTitle:'',logX:false,series},x||{})}:{};
+  if(R.kpis)add('Resumen - Indicadores',kpiAOA(R.kpis.kids),[null,'#,##0',null]);
+  if(R.cProv)add('Resumen - Por provincia',chartAOA('cProv','Provincia'),[null,'#,##0','#,##0'],ch('bar','Establecimientos por provincia',[{col:1,color:XL_LIGHT[0]},{col:2,color:XL_LIGHT[2]}]));
+  if(R.cSec)add('Resumen - Sector comercial',chartAOA('cSec','Sector comercial','Establecimientos'),[null,'#,##0'],ch('doughnut','Sector comercial',[{col:1,colors:XL_LIGHT}]));
+  if(R.cEvo)add('Resumen - Altas y bajas',chartAOA('cEvo','Año'),[null,'#,##0','#,##0'],ch('line','Altas y bajas por año',[{col:1,color:XL_LIGHT[0]},{col:2,color:XL_LIGHT[2]}]));
+  if(R.cGen)add('Resumen - Género del titular',chartAOA('cGen','Género del titular','Establecimientos'),[null,'#,##0'],ch('doughnut','Género del titular',[{col:1,colors:XL_LIGHT}]));
+  if(R.cMun)add('Resumen - Top 10 municipios',chartAOA('cMun','Municipio','Establecimientos'),[null,'#,##0'],ch('bar','Top 10 municipios',[{col:1,color:XL_LIGHT[0]}],{horizontal:true}));
+  if(R.cCn)add('Resumen - Top 10 CNAE',chartAOA('cCn','CNAE','Establecimientos'),[null,'#,##0'],ch('bar','Top 10 CNAE',[{col:1,color:XL_LIGHT[1]}],{horizontal:true}));
+  if(R.tProv){const t=domTableAOA('tProv','Provincia');if(t)add('Resumen - Tabla por provincia',t.aoa,t.formats)}
+  if(M.mapa){const pts=LASTD.filter(r=>r.lat);
+    add('Mapa - Puntos',[['Nombre comercial','Longitud','Latitud','Municipio','Provincia','Sector comercial','Estado'],...pts.map(r=>[r.nombre_comercial||'',r.lng,r.lat,r.mun,r.prov,r.sec,r.act?'Activo':'De baja'])],[null,'0.00000','0.00000',null,null,null,null],
+      ch('scatter','Mapa de establecimientos (longitud / latitud)',[{col:2,color:XL_LIGHT[0]}],{xTitle:'Longitud',yTitle:'Latitud'}))}
+  if(L.lista){add('Listado',[['Nombre comercial','Dirección','C.P.','Población','Municipio','Provincia','Sector comercial','CNAE','Género del titular','Estado','Fecha de alta','Fecha de baja','Habitantes del municipio'],
+      ...LIST.map(r=>[r.nombre_comercial||'',r.direccion||'',String(r.c_p||''),r.poblacion||'',r.mun,r.prov,r.sec,r.cn,r.gen,r.act?'Activo':'De baja',r.fa?r.fa.toLocaleDateString('es-ES'):'',r.fb?r.fb.toLocaleDateString('es-ES'):'',r.hab||''])],
+      [null,null,null,null,null,null,null,null,null,null,null,null,'#,##0'])}
+  return out}
+async function runExcel(){if(window.__xlBusy)return;const sel=readSel('xl',CAT.xl);
+  if(!Object.keys(sel).length){$('xl-msg').textContent='Marca al menos un elemento.';return}
+  window.__xlBusy=true;$('xl-go').disabled=true;
+  try{$('xl-msg').textContent='Preparando los datos…';await sleep(30);
+    const tables=xlTables(sel,$('xl-graficos').checked);
+    if(!tables.length){$('xl-msg').textContent='No hay datos que exportar con esa selección.';return}
+    $('xl-msg').textContent='Generando el archivo Excel…';await sleep(30);
+    await downloadExcelWorkbook(tables,'Servicios_proximidad_'+today()+'.xlsx');
+    $('xl-overlay').hidden=true;
+  }catch(err){console.error(err);$('xl-msg').textContent='No se pudo generar el Excel: '+(err&&err.message||err)}
+  finally{window.__xlBusy=false;$('xl-go').disabled=false}}
+
+// ====== PDF ======
+async function snap(el,scale){const c=await html2canvas(el,{scale,backgroundColor:css('--bg'),useCORS:true,logging:false});return{url:c.toDataURL('image/png'),w:c.width,h:c.height}}
 // mapa: se compone a mano (teselas + marcadores) para que salga nítido y sin errores de transformaciones
 async function mapImage(){
   for(let i=0;i<70;i++){if(!tl.isLoading()&&document.querySelector('#map img.leaflet-tile-loaded'))break;await sleep(150)}
@@ -414,81 +880,101 @@ async function mapImage(){
   try{url=cv.toDataURL('image/jpeg',.93)}catch(e){cv=draw(false);tiles=false;url=cv.toDataURL('image/jpeg',.93)}
   return{url,w:cv.width,h:cv.height,tiles}}
 
-async function exportPDF(theme){
-  if(!DATA.length){alert('Todavía no hay datos cargados.');return}
-  const btn=$('btn-pdf'),root=document.documentElement,prev=root.getAttribute('data-theme')==='light'?'light':'dark',
-    prevTab=(document.querySelector('.tab-btn.active')||{dataset:{}}).dataset.tab||'resumen',oldDPR=Chart.defaults.devicePixelRatio,oldAnim=Chart.defaults.animation;
-  btn.disabled=true;
+
+function pdfProg(msg,p){$('pdf-msg').textContent=msg;$('pdf-bar').style.width=p+'%'}
+async function exportPDF(sel,theme){
+  const root=document.documentElement,prev=root.getAttribute('data-theme')==='light'?'light':'dark',
+    prevTab=(document.querySelector('.tab-btn.active')||{dataset:{}}).dataset.tab||'resumen',oldDPR=Chart.defaults.devicePixelRatio,oldAnim=Chart.defaults.animation,prevY=window.scrollY;
+  window.__pdfBusy=true;$('pdfsel-overlay').hidden=true;$('pdf-overlay').hidden=false;pdfProg('Preparando…',3);
   try{
-    pdfMsg('Preparando…');await libs();
+    await libsPDF();
+    const R=sel.resumen||{},M=sel.mapa||{};
     Chart.defaults.devicePixelRatio=3;Chart.defaults.animation=false;
     applyTheme(theme==='current'?prev:theme,true);
     window.scrollTo(0,0);switchTab('resumen');await document.fonts.ready;await sleep(500);
-    const total=filtrosTxt(),nAct=LASTD.length,nCoord=LASTD.filter(r=>r.lat).length;
-    pdfMsg('Capturando resumen…');
-    const kp=await snap($('kpis'),2.5),pieces=[];
-    for(const row of document.querySelectorAll('#tab-resumen > .grid-2')){pieces.push({im:await snap(row,2.5),label:[...row.querySelectorAll('h3')].map(h=>h.textContent).join(' y ')})}
-    const tc=document.querySelector('#tab-resumen .table-card');pieces.push({im:await snap(tc,2),label:tc.querySelector('h3').textContent});
-    pdfMsg('Capturando mapa…');
-    switchTab('mapa');await sleep(400);const mi=await mapImage();
+    const nAct=LASTD.length,nCoord=LASTD.filter(r=>r.lat).length,filtros=filtrosTxt();
+    const kpiSnap=async kids=>{const els=[...$('kpis').children],old=els.map(e=>e.style.display);els.forEach(e=>{if(!kids.has(e.dataset.key))e.style.display='none'});
+      try{return await snap($('kpis'),2.5)}finally{els.forEach((e,i)=>e.style.display=old[i])}};
+    const CARDS=[['cProv','Establecimientos por provincia'],['cSec','Sector comercial'],['cEvo','Altas y bajas por año'],['cGen','Género del titular'],['cMun','Top 10 municipios'],['cCn','Top 10 CNAE']];
+    const img={};let step=0;const total=(R.kpis?1:0)+CARDS.filter(c=>R[c[0]]).length+(R.tProv?1:0)+(M.kpis?1:0)+(M.mapa?1:0);
+    const tick=m=>{step++;pdfProg(m,8+Math.round(step/Math.max(1,total)*72))};
+    if(R.kpis){img.kpisR=await kpiSnap(R.kpis.kids);tick('Capturando indicadores…')}
+    for(const [id] of CARDS){if(!R[id])continue;img[id]=await snap($(id).closest('.card'),2.5);tick('Capturando gráficos…')}
+    if(R.tProv){img.tProv=await snap($('tProv').closest('.table-card'),2);tick('Capturando la tabla…')}
+    if(M.kpis){img.kpisM=await kpiSnap(M.kpis.kids);tick('Capturando indicadores…')}
+    if(M.mapa){switchTab('mapa');await sleep(400);pdfProg('Capturando el mapa…',8+Math.round(step/Math.max(1,total)*72));img.mapa=await mapImage();tick('Mapa capturado')}
 
-    pdfMsg('Montando PDF…');
+    pdfProg('Montando el PDF…',85);await sleep(30);
     const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});
-    const PW=297,PH=210,M=10,TOP=24,BOT=12,IW=PW-2*M,IH=PH-TOP-BOT,BG=rgb(css('--bg')),TX=rgb(css('--text')),MU=rgb(css('--text-mute')),AC=rgb(css('--accent')),BD=rgb(css('--border'));
-    const paint=()=>{doc.setFillColor(...BG);doc.rect(0,0,PW,PH,'F')},meta={},S1={title:'1. Resumen general',items:[]},S2={title:'2. Mapa',items:[]};
-    let y=TOP;
-    paint();doc.addPage();paint();                       // 1 portada, 2 índice (se rellena al final)
+    const PW=297,PH=210,Mg=10,TOP=24,BOT=12,IW=PW-2*Mg,IH=PH-TOP-BOT,BG=rgb(css('--bg')),TX=rgb(css('--text')),MU=rgb(css('--text-mute')),AC=rgb(css('--accent')),BD=rgb(css('--border'));
+    const paint=()=>{doc.setFillColor(...BG);doc.rect(0,0,PW,PH,'F')},meta={},secs=[];let y=TOP;
+    paint();doc.addPage();paint();
     const np=S=>{doc.addPage();paint();meta[doc.getNumberOfPages()]=S.title;y=TOP;return doc.getNumberOfPages()};
-    const put=(im,label,S,idx,res=0)=>{let w=IW,h=w*im.h/im.w;const rem=PH-BOT-res-y;
+    const put=(im,label,S,res=0)=>{let w=IW,h=w*im.h/im.w;const rem=PH-BOT-res-y;
       if(h>rem){if(rem>=.8*h){const k=rem/h;w*=k;h=rem}else if(y>TOP+.5)np(S)}
       if(h>IH-res){const k=(IH-res)/h;w*=k;h=IH-res}
-      doc.addImage(im.url,im.url.startsWith('data:image/jpeg')?'JPEG':'PNG',M+(IW-w)/2,y,w,h,undefined,'FAST');
-      if(idx)S.items.push({label,page:doc.getNumberOfPages()});y+=h+4};
-    S1.page=np(S1);put(kp,'Indicadores',S1,true);pieces.forEach(p=>put(p.im,p.label,S1,true));
-    S2.page=np(S2);put(kp,null,S2,false);put(mi,'Mapa de establecimientos',S2,true,11);
-    if(PH-BOT-y<6)np(S2);
-    doc.setFontSize(9.5);doc.setFont('helvetica','normal');
-    doc.setFillColor(...rgb(css('--c1')));doc.circle(M+2,y+1.6,1.5,'F');doc.setTextColor(...TX);doc.text('Activo',M+5.5,y+2.8);
-    doc.setFillColor(...rgb(css('--c3')));doc.circle(M+25,y+1.6,1.5,'F');doc.text('De baja',M+28.5,y+2.8);
-    doc.setTextColor(...MU);doc.text(fmt(nCoord)+' establecimientos con coordenadas, de '+fmt(nAct)+' según los filtros'+(mi.tiles?'':'. Sin mapa base (no se pudieron descargar las teselas).'),PW-M,y+2.8,{align:'right'});
+      doc.addImage(im.url,im.url.startsWith('data:image/jpeg')?'JPEG':'PNG',Mg+(IW-w)/2,y,w,h,undefined,'FAST');
+      if(label)S.items.push({label,page:doc.getNumberOfPages()});y+=h+4};
+    const pair=(a,b,S)=>{const cw=(IW-4)/2;let ws=[cw,cw],hs=[a,b].map(x=>x?cw*x.im.h/x.im.w:0),h=Math.max(...hs);const rem=PH-BOT-y;
+      if(h>rem){if(rem>=.8*h){const k=rem/h;ws=ws.map(w=>w*k);hs=hs.map(v=>v*k);h=rem}else if(y>TOP+.5)np(S)}
+      if(h>IH){const k=IH/h;ws=ws.map(w=>w*k);hs=hs.map(v=>v*k);h=IH}
+      const tw=b?ws[0]+ws[1]+4:ws[0],x0=Mg+(IW-tw)/2;
+      [a,b].forEach((it,i)=>{if(!it)return;doc.addImage(it.im.url,'PNG',x0+(i?ws[0]+4:0),y,ws[i],hs[i],undefined,'FAST');S.items.push({label:it.label,page:doc.getNumberOfPages()})});y+=h+4};
+    const newSec=name=>{const S={title:name,items:[]};S.page=np(S);secs.push(S);return S};
+    if(Object.keys(R).length){const S=newSec('Resumen general');
+      if(img.kpisR)put(img.kpisR,'Indicadores',S);
+      let qd=[];const flush=()=>{for(let i=0;i<qd.length;i+=2)pair(qd[i],qd[i+1],S);qd=[]};
+      CARDS.forEach(([id,label])=>{if(img[id])qd.push({im:img[id],label})});flush();
+      if(img.tProv)put(img.tProv,'Resumen por provincia',S)}
+    if(Object.keys(M).length){const S=newSec('Mapa');
+      if(img.kpisM)put(img.kpisM,'Indicadores',S);
+      if(img.mapa){put(img.mapa,'Mapa de establecimientos',S,11);if(PH-BOT-y<6)np(S);
+        doc.setFontSize(9.5);doc.setFont('helvetica','normal');
+        doc.setFillColor(...rgb(css('--c1')));doc.circle(Mg+2,y+1.6,1.5,'F');doc.setTextColor(...TX);doc.text('Activo',Mg+5.5,y+2.8);
+        doc.setFillColor(...rgb(css('--c3')));doc.circle(Mg+25,y+1.6,1.5,'F');doc.text('De baja',Mg+28.5,y+2.8);
+        doc.setTextColor(...MU);doc.text(fmt(nCoord)+' establecimientos con coordenadas, de '+fmt(nAct)+' según los filtros'+(img.mapa.tiles?'':'. Sin mapa base (no se pudieron descargar las teselas).'),PW-Mg,y+2.8,{align:'right'})}}
+    secs.forEach((S,i)=>{S.title=(i+1)+'. '+S.title;Object.keys(meta).forEach(p=>{if(meta[p]===S.title.replace(/^\d+\. /,''))meta[p]=S.title})});
 
-    // portada
     const now=new Date(),fecha=now.toLocaleString('es-ES',{dateStyle:'long',timeStyle:'short'});
-    doc.setPage(1);doc.setFillColor(...AC);doc.rect(M,34,2,40,'F');
-    doc.setFont('courier','normal');doc.setFontSize(10);doc.setTextColor(...AC);doc.text('REGISTRO DE SERVICIOS DE PROXIMIDAD',M+7,40);
-    doc.setFont('helvetica','bold');doc.setFontSize(30);doc.setTextColor(...TX);doc.text('Panel de Servicios de Proximidad',M+7,56);
-    doc.setFontSize(20);doc.setTextColor(...AC);doc.text('Castilla y León',M+7,67);
+    doc.setPage(1);doc.setFillColor(...AC);doc.rect(Mg,34,2,40,'F');
+    doc.setFont('courier','normal');doc.setFontSize(10);doc.setTextColor(...AC);doc.text('REGISTRO DE SERVICIOS DE PROXIMIDAD',Mg+7,40);
+    doc.setFont('helvetica','bold');doc.setFontSize(30);doc.setTextColor(...TX);doc.text('Panel de Servicios de Proximidad',Mg+7,56);
+    doc.setFontSize(20);doc.setTextColor(...AC);doc.text('Castilla y León',Mg+7,67);
     doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(...MU);
-    doc.text('Informe generado el '+fecha+(LASTTS?'  ·  Datos actualizados: '+new Date(LASTTS).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):''),M+7,76);
-    let cy=96;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TX);doc.text('Establecimientos incluidos: '+fmt(nAct)+' de '+fmt(DATA.length),M,cy);
-    cy+=10;doc.setFontSize(11);doc.text('Filtros aplicados',M,cy);doc.setDrawColor(...BD);doc.line(M,cy+2,PW-M,cy+2);cy+=9;
-    total.forEach(([k,v])=>{doc.setFont('helvetica','bold');doc.setTextColor(...TX);doc.text(k+':',M,cy);doc.setFont('helvetica','normal');doc.setTextColor(...MU);
-      const ls=doc.splitTextToSize(v,PW-M-70);doc.text(ls,M+58,cy);cy+=6*ls.length+1.5});
+    doc.text('Informe generado el '+fecha+(LASTTS?'  ·  Datos actualizados: '+new Date(LASTTS).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):''),Mg+7,76);
+    let cy=96;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TX);doc.text('Establecimientos incluidos: '+fmt(nAct)+' de '+fmt(DATA.length),Mg,cy);
+    cy+=10;doc.setFontSize(11);doc.text('Filtros aplicados',Mg,cy);doc.setDrawColor(...BD);doc.line(Mg,cy+2,PW-Mg,cy+2);cy+=9;
+    filtros.forEach(([k,v])=>{doc.setFont('helvetica','bold');doc.setTextColor(...TX);doc.text(k+':',Mg,cy);doc.setFont('helvetica','normal');doc.setTextColor(...MU);
+      const ls=doc.splitTextToSize(v,PW-Mg-70);doc.text(ls,Mg+58,cy);cy+=6*ls.length+1.5});
 
-    // índice
-    doc.setPage(2);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(...TX);doc.text('Índice',M,22);doc.setDrawColor(...AC);doc.setLineWidth(.6);doc.line(M,26,M+22,26);
+    doc.setPage(2);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(...TX);doc.text('Índice',Mg,22);doc.setDrawColor(...AC);doc.setLineWidth(.6);doc.line(Mg,26,Mg+22,26);
     const row=(txt,pg,x,yy,size,bold)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...TX);const t=String(pg),tw=doc.getTextWidth(t),lw=doc.getTextWidth(txt);
-      doc.text(txt,x,yy);doc.text(t,PW-M-tw,yy);const dw=doc.getTextWidth('.'),n=Math.floor((PW-M-tw-3-(x+lw+2))/dw);
-      if(n>0){doc.setTextColor(...MU);doc.text('.'.repeat(n),x+lw+2,yy)}doc.link(x,yy-size*.35,PW-M-x,size*.45,{pageNumber:pg})};
-    let iy=40;[S1,S2].forEach(S=>{row(S.title,S.page,M,iy,13,true);iy+=8;S.items.forEach(it=>{row(it.label,it.page,M+8,iy,11,false);iy+=7});iy+=6});
-
-    // marcadores del PDF
+      doc.text(txt,x,yy);doc.text(t,PW-Mg-tw,yy);const dw=doc.getTextWidth('.'),n=Math.floor((PW-Mg-tw-3-(x+lw+2))/dw);
+      if(n>0){doc.setTextColor(...MU);doc.text('.'.repeat(n),x+lw+2,yy)}doc.link(x,yy-size*.35,PW-Mg-x,size*.45,{pageNumber:pg})};
+    let iy=40;secs.forEach(S=>{row(S.title,S.page,Mg,iy,13,true);iy+=8;S.items.forEach(it=>{row(it.label,it.page,Mg+8,iy,11,false);iy+=7});iy+=6});
     doc.outline.add(null,'Portada',{pageNumber:1});doc.outline.add(null,'Índice',{pageNumber:2});
-    [S1,S2].forEach(S=>{const n=doc.outline.add(null,S.title,{pageNumber:S.page});S.items.forEach(it=>doc.outline.add(n,it.label,{pageNumber:it.page}))});
-
-    // cabecera y pie
+    secs.forEach(S=>{const n=doc.outline.add(null,S.title,{pageNumber:S.page});S.items.forEach(it=>doc.outline.add(n,it.label,{pageNumber:it.page}))});
     const N=doc.getNumberOfPages();
     for(let p=2;p<=N;p++){doc.setPage(p);doc.setDrawColor(...BD);doc.setLineWidth(.2);
-      if(meta[p]){doc.setFillColor(...AC);doc.rect(M,9,1.2,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TX);doc.text(meta[p],M+4,15);
-        doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MU);doc.text('Panel de Servicios de Proximidad · Castilla y León',PW-M,15,{align:'right'});doc.line(M,19.5,PW-M,19.5)}
-      doc.line(M,PH-9,PW-M,PH-9);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MU);doc.text(fecha,M,PH-5);doc.text('Página '+p+' de '+N,PW-M,PH-5,{align:'right'})}
-    doc.setProperties({title:'Informe · Servicios de Proximidad · Castilla y León',subject:'Resumen general y mapa',creator:'Panel de Servicios de Proximidad'});
-    doc.save('Servicios_proximidad_informe_'+now.toISOString().slice(0,10)+'.pdf');
+      if(meta[p]){doc.setFillColor(...AC);doc.rect(Mg,9,1.2,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...TX);doc.text(meta[p],Mg+4,15);
+        doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MU);doc.text('Panel de Servicios de Proximidad · Castilla y León',PW-Mg,15,{align:'right'});doc.line(Mg,19.5,PW-Mg,19.5)}
+      doc.line(Mg,PH-9,PW-Mg,PH-9);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MU);doc.text(fecha,Mg,PH-5);doc.text('Página '+p+' de '+N,PW-Mg,PH-5,{align:'right'})}
+    doc.setProperties({title:'Informe · Servicios de Proximidad · Castilla y León',subject:'Informe del panel',creator:'Panel de Servicios de Proximidad'});
+    pdfProg('Guardando…',97);await sleep(30);
+    doc.save('Servicios_proximidad_informe_'+today()+'.pdf');
   }catch(e){console.error(e);alert('No se ha podido generar el PDF: '+(e&&e.message||e))}
-  finally{Chart.defaults.devicePixelRatio=oldDPR;Chart.defaults.animation=oldAnim;applyTheme(prev,true);switchTab(prevTab);btn.disabled=false;pdfMsg('Exportar PDF')}}
-$('btn-pdf').onclick=()=>$('pdfDlg').showModal();
-$('pdfCancel').onclick=()=>$('pdfDlg').close();
-$('pdfGo').onclick=()=>{const v=document.querySelector('input[name=pdfTheme]:checked').value;$('pdfDlg').close();exportPDF(v)};
+  finally{Chart.defaults.devicePixelRatio=oldDPR;Chart.defaults.animation=oldAnim;applyTheme(prev,true);switchTab(prevTab);window.scrollTo(0,prevY);$('pdf-overlay').hidden=true;window.__pdfBusy=false}}
+
+// ---- botones y ventanas ----
+wireSel('xl',$('xl-list'));wireSel('pdfsel',$('pdfsel-list'));
+$('btn-xl').onclick=()=>openSel('xl','xl','xl-list','xl-overlay');$('xl-cancel').onclick=()=>{if(!window.__xlBusy)$('xl-overlay').hidden=true};
+$('xl-all').onclick=()=>setAll('xl',true);$('xl-none').onclick=()=>setAll('xl',false);$('xl-go').onclick=runExcel;
+$('btn-pdf').onclick=()=>{$('pdfsel-msg').textContent='';openSel('pdfsel','pdf','pdfsel-list','pdfsel-overlay')};
+$('pdfsel-cancel').onclick=()=>{$('pdfsel-overlay').hidden=true};$('pdfsel-all').onclick=()=>setAll('pdfsel',true);$('pdfsel-none').onclick=()=>setAll('pdfsel',false);
+$('pdfsel-go').onclick=()=>{const sel=readSel('pdfsel',CAT.pdfsel);if(!Object.keys(sel).length){$('pdfsel-msg').textContent='Marca al menos un elemento.';return}
+  exportPDF(sel,document.querySelector('input[name=pdfTheme]:checked').value)};
+document.querySelectorAll('.xl-overlay').forEach(o=>o.addEventListener('mousedown',e=>{if(e.target===o&&!window.__xlBusy&&!window.__pdfBusy)o.hidden=true}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!window.__xlBusy&&!window.__pdfBusy)document.querySelectorAll('.xl-overlay').forEach(o=>o.hidden=true)});
 applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'light':'dark',false);
 load();
 </script>
