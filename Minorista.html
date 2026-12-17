@@ -686,7 +686,7 @@
     <h3 id="xl-title">Exportar a Excel</h3>
     <p class="xl-sub">Elige las pestañas que quieres incluir. Cada una genera sus propias hojas y todas llevan arriba los filtros aplicados.</p>
     <div class="xl-list" id="xl-list"></div>
-    <label class="xl-opt"><input type="checkbox" id="xl-graficos" checked> Incluir los gráficos (como imagen, junto a sus datos)</label>
+    <label class="xl-opt"><input type="checkbox" id="xl-graficos" checked> Incluir los gráficos (como gráficos de Excel editables, junto a sus datos)</label>
     <label class="xl-opt"><input type="checkbox" id="xl-listado"> Incluir también el listado completo de establecimientos (hoja “Resumen - Listado”)</label>
     <div class="xl-actions">
       <button type="button" class="link-btn" id="xl-all">Todas</button>
@@ -3172,6 +3172,173 @@ function uniqueExcelName(raw, used, maxLen){
    {title, getAOA}). Cada hoja incluye arriba un resumen de los filtros
    generales activos en el momento de exportar, y debajo la tabla en
    formato de tabla nativa de Excel (con cabecera y bandas de color). */
+/* ============ Gráficos nativos de Excel ============ */
+/* ExcelJS no sabe crear gráficos, así que se generan a mano (XML de Office) y se
+   insertan en el .xlsx ya creado, enlazados a las celdas de la tabla de cada hoja. */
+let _xlHexCtx = null;
+function xlHex(c){
+  if(typeof c !== 'string' || !c) return null;
+  if(!_xlHexCtx) _xlHexCtx = document.createElement('canvas').getContext('2d');
+  _xlHexCtx.fillStyle = '#000000'; _xlHexCtx.fillStyle = c;
+  const v = _xlHexCtx.fillStyle;
+  if(v[0] === '#') return v.slice(1).toUpperCase();
+  const m = v.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  return m ? [m[1],m[2],m[3]].map(n=> (+n).toString(16).padStart(2,'0')).join('').toUpperCase() : null;
+}
+function ensureJSZip(){
+  if(typeof JSZip !== 'undefined') return Promise.resolve();
+  return loadScriptWithFallback([
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+    'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+  ], 'JSZip');
+}
+/* Describe un gráfico de Chart.js con lo justo para recrearlo en Excel. */
+function xlChartSpec(canvasId, sheetTitle){
+  if(typeof Chart === 'undefined' || !Chart.getChart) return null;
+  const cv = document.getElementById(canvasId), ch = cv ? Chart.getChart(cv) : null;
+  if(!ch) return null;
+  const type = ch.config.type;
+  if(!['bar','doughnut','pie','scatter','line'].includes(type)) return null;
+  const ds = (ch.data.datasets||[]).filter(d=> d && Array.isArray(d.data));
+  if(!ds.length) return null;
+  const card = cv.closest('.card, .table-card'), h3 = card ? card.querySelector('h3') : null;
+  const sc = (ch.options && ch.options.scales) || {};
+  const axTitle = a=> (a && a.title && a.title.display && a.title.text) ? String(a.title.text) : '';
+  const colorsOf = d=> Array.isArray(d.backgroundColor) ? d.backgroundColor.map(xlHex) : null;
+  return {
+    kind: type,
+    horizontal: type==='bar' && ch.options.indexAxis === 'y',
+    title: h3 ? pdfTxt(h3.textContent) : sheetTitle,
+    logX: !!(sc.x && sc.x.type === 'logarithmic'),
+    xTitle: axTitle(sc.x), yTitle: axTitle(sc.y),
+    series: ds.map((d,k)=>({
+      col: type==='scatter' ? 2 : k+1,
+      color: xlHex(Array.isArray(d.backgroundColor) ? d.backgroundColor[0] : (d.borderColor && type==='line' ? d.borderColor : d.backgroundColor)),
+      colors: colorsOf(d)
+    }))
+  };
+}
+
+const XL_CNS = 'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+const xmlEsc = t=> String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function xlColL(n){ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+const xlFill = hex=> `<a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>`;
+const xlStrRef = (f, vals)=> `<c:strRef><c:f>${xmlEsc(f)}</c:f><c:strCache><c:ptCount val="${vals.length}"/>${vals.map((v,i)=>`<c:pt idx="${i}"><c:v>${xmlEsc(v)}</c:v></c:pt>`).join('')}</c:strCache></c:strRef>`;
+const xlNumRef = (f, vals, fmt)=> `<c:numRef><c:f>${xmlEsc(f)}</c:f><c:numCache><c:formatCode>${xmlEsc(fmt||'General')}</c:formatCode><c:ptCount val="${vals.length}"/>${vals.map((v,i)=> (typeof v==='number' && isFinite(v)) ? `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>` : '').join('')}</c:numCache></c:numRef>`;
+const xlTitleXml = (t, sz, bold)=> `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${bold?1:0}"/></a:pPr><a:r><a:rPr lang="es-ES" sz="${sz}" b="${bold?1:0}"/><a:t>${xmlEsc(t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`;
+const XL_PAL = ['3B82F6','22C55E','EF4444','F59E0B','8B5CF6','14B8A6','EC4899','6366F1'];
+const XL_LBL_VAL = '<c:dLbls><c:numFmt formatCode="#,##0" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>';
+const XL_LBL_PCT = '<c:dLbls><c:numFmt formatCode="0%" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/></c:dLbls>';
+
+function xlChartXml(job){
+  const { spec, aoa, headerRow, sheetName } = job;
+  const n = aoa.length - 1, r1 = headerRow + 1, r2 = headerRow + n;
+  const sq = "'" + sheetName.replace(/'/g, "''") + "'";
+  const L = c=> xlColL(c+1);
+  const rng = c=> `${sq}!$${L(c)}$${r1}:$${L(c)}$${r2}`;
+  const hdr = c=> `${sq}!$${L(c)}$${headerRow}`;
+  const body = aoa.slice(1);
+  const cats = body.map(r=> r[0]);
+  const vals = c=> body.map(r=> r[c]);
+  const AX1 = 500001, AX2 = 500002;
+  let plot = '', legend = '';
+
+  if(spec.kind === 'bar' || spec.kind === 'line'){
+    const isBar = spec.kind === 'bar';
+    const multi = spec.series.length > 1;
+    const sers = spec.series.map((s,k)=>{
+      const color = s.color || XL_PAL[k % XL_PAL.length];
+      const dpts = (isBar && s.colors && s.colors.some(Boolean))
+        ? cats.map((_,i)=>`<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr>${xlFill(s.colors[i % s.colors.length] || color)}</c:spPr></c:dPt>`).join('') : '';
+      const head = `<c:idx val="${k}"/><c:order val="${k}"/><c:tx>${xlStrRef(hdr(s.col), [aoa[0][s.col]])}</c:tx>`;
+      const data = `<c:cat>${xlStrRef(rng(0), cats)}</c:cat><c:val>${xlNumRef(rng(s.col), vals(s.col), '#,##0')}</c:val>`;
+      return isBar
+        ? `<c:ser>${head}<c:spPr>${xlFill(color)}</c:spPr><c:invertIfNegative val="0"/>${dpts}${multi ? '' : XL_LBL_VAL}${data}</c:ser>`
+        : `<c:ser>${head}<c:spPr><a:ln w="28575" cap="rnd">${xlFill(color)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr>${xlFill(color)}</c:spPr></c:marker>${data}<c:smooth val="0"/></c:ser>`;
+    }).join('');
+    const horiz = isBar && spec.horizontal;
+    const chartEl = isBar
+      ? `<c:barChart><c:barDir val="${horiz ? 'bar' : 'col'}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${sers}<c:gapWidth val="60"/><c:axId val="${AX1}"/><c:axId val="${AX2}"/></c:barChart>`
+      : `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers}<c:marker val="1"/><c:axId val="${AX1}"/><c:axId val="${AX2}"/></c:lineChart>`;
+    const catAx = `<c:catAx><c:axId val="${AX1}"/><c:scaling><c:orientation val="${horiz ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="0"/><c:axPos val="${horiz ? 'l' : 'b'}"/>${spec.xTitle ? xlTitleXml(spec.xTitle, 1000, false) : ''}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${AX2}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
+    const valAx = `<c:valAx><c:axId val="${AX2}"/><c:scaling><c:orientation val="minMax"/>${isBar ? '<c:min val="0"/>' : ''}</c:scaling><c:delete val="0"/><c:axPos val="${horiz ? 'b' : 'l'}"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="D9D9D9"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>${spec.yTitle ? xlTitleXml(spec.yTitle, 1000, false) : ''}<c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${AX1}"/><c:crosses val="${horiz ? 'max' : 'autoZero'}"/><c:crossBetween val="between"/></c:valAx>`;
+    plot = chartEl + catAx + valAx;
+    if(multi) legend = '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>';
+  }
+  else if(spec.kind === 'doughnut' || spec.kind === 'pie'){
+    const s = spec.series[0], cols = (s.colors && s.colors.some(Boolean)) ? s.colors : XL_PAL;
+    const dpts = cats.map((_,i)=>`<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/><c:spPr>${xlFill(cols[i % cols.length] || XL_PAL[i % XL_PAL.length])}<a:ln w="19050"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:dPt>`).join('');
+    const ser = `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx>${xlStrRef(hdr(s.col), [aoa[0][s.col]])}</c:tx>${dpts}${XL_LBL_PCT}<c:cat>${xlStrRef(rng(0), cats)}</c:cat><c:val>${xlNumRef(rng(s.col), vals(s.col), '#,##0')}</c:val></c:ser>`;
+    plot = spec.kind === 'doughnut'
+      ? `<c:doughnutChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/><c:holeSize val="55"/></c:doughnutChart>`
+      : `<c:pieChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/></c:pieChart>`;
+    legend = '<c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend>';
+  }
+  else if(spec.kind === 'scatter'){
+    const color = (spec.series[0] && spec.series[0].color) || 'EC4899';
+    const ser = `<c:ser><c:idx val="0"/><c:order val="0"/><c:tx>${xlStrRef(hdr(2), [aoa[0][2]])}</c:tx><c:spPr><a:ln w="19050"><a:noFill/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="6"/><c:spPr>${xlFill(color)}<a:ln w="9525">${xlFill(color)}</a:ln></c:spPr></c:marker><c:xVal>${xlNumRef(rng(1), vals(1), '#,##0')}</c:xVal><c:yVal>${xlNumRef(rng(2), vals(2), '#,##0')}</c:yVal><c:smooth val="0"/></c:ser>`;
+    const ax = (id, cross, pos, title, log)=> `<c:valAx><c:axId val="${id}"/><c:scaling>${log ? '<c:logBase val="10"/>' : ''}<c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/><c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E5E5E5"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>${title ? xlTitleXml(title, 1000, false) : ''}<c:numFmt formatCode="#,##0" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${cross}"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/></c:valAx>`;
+    plot = `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${ser}<c:axId val="${AX1}"/><c:axId val="${AX2}"/></c:scatterChart>`
+         + ax(AX1, AX2, 'b', spec.xTitle || aoa[0][1], spec.logX) + ax(AX2, AX1, 'l', spec.yTitle || aoa[0][2], false);
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace ${XL_CNS}><c:roundedCorners val="0"/><c:chart>${xlTitleXml(spec.title, 1200, true)}<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}</c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr>${xlFill('FFFFFF')}<a:ln w="9525">${xlFill('D9D9D9')}</a:ln></c:spPr></c:chartSpace>`;
+}
+
+/* Inserta los gráficos en el .xlsx (que es un zip): gráfico + dibujo + enlaces en la hoja. */
+async function xlInjectCharts(buffer, jobs){
+  await ensureJSZip();
+  const zip = await JSZip.loadAsync(buffer);
+  const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const parser = new DOMParser();
+  const readXml = async path=> parser.parseFromString(await zip.file(path).async('string'), 'application/xml');
+  const wbDoc = await readXml('xl/workbook.xml'), relDoc = await readXml('xl/_rels/workbook.xml.rels');
+  const target = {};
+  Array.from(relDoc.getElementsByTagName('Relationship')).forEach(r=> target[r.getAttribute('Id')] = r.getAttribute('Target'));
+  const sheetFile = {};
+  Array.from(wbDoc.getElementsByTagName('sheet')).forEach(sh=>{
+    let t = target[sh.getAttributeNS(NS_R, 'id')] || '';
+    t = t.replace(/^\/?(xl\/)?/, '');
+    sheetFile[sh.getAttribute('name')] = 'xl/' + t;
+  });
+
+  let ctypes = await zip.file('[Content_Types].xml').async('string');
+  let k = 0;
+  for(const job of jobs){
+    const path = sheetFile[job.sheetName];
+    if(!path || !zip.file(path)) throw new Error('No se encuentra la hoja ' + job.sheetName);
+    k++;
+    zip.file(`xl/charts/chart${k}.xml`, xlChartXml(job));
+    const c0 = job.nCols + 1, r0 = Math.max(0, job.headerRow - 1);       // a la derecha de la tabla, a la altura de su cabecera
+    zip.file(`xl/drawings/drawing${k}.xml`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>${c0}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r0}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${c0+10}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r0+20}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Gráfico ${k}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="${NS_R}" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>`);
+    zip.file(`xl/drawings/_rels/drawing${k}.xml.rels`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/chart" Target="../charts/chart${k}.xml"/></Relationships>`);
+
+    // enlace de la hoja con su dibujo
+    const relPath = path.replace('worksheets/', 'worksheets/_rels/') + '.rels';
+    const newRel = `<Relationship Id="rIdXlChart${k}" Type="${NS_R}/drawing" Target="../drawings/drawing${k}.xml"/>`;
+    if(zip.file(relPath)){
+      let rx = await zip.file(relPath).async('string');
+      rx = rx.replace('</Relationships>', newRel + '</Relationships>');
+      zip.file(relPath, rx);
+    } else {
+      zip.file(relPath, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${newRel}</Relationships>`);
+    }
+    let sx = await zip.file(path).async('string');
+    if(!/xmlns:r=/.test(sx.slice(0, 600))) sx = sx.replace('<worksheet ', `<worksheet xmlns:r="${NS_R}" `);
+    const tag = `<drawing r:id="rIdXlChart${k}"/>`;
+    sx = sx.includes('<tableParts') ? sx.replace('<tableParts', tag + '<tableParts') : sx.replace('</worksheet>', tag + '</worksheet>');
+    zip.file(path, sx);
+
+    ctypes = ctypes.replace('</Types>',
+      `<Override PartName="/xl/charts/chart${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>` +
+      `<Override PartName="/xl/drawings/drawing${k}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>`);
+  }
+  zip.file('[Content_Types].xml', ctypes);
+  return await zip.generateAsync({ type:'arraybuffer', compression:'DEFLATE' });
+}
+
 async function downloadExcelWorkbook(tables, filename){
   try{
     await ensureExcelJS();
@@ -3180,13 +3347,17 @@ async function downloadExcelWorkbook(tables, filename){
     return;
   }
 
+  const summaryRows = getFilterSummaryRows();
+
+  // useImages=false: los gráficos van como gráficos de Excel (se insertan después);
+  // useImages=true: plan B, imagen junto a la tabla.
+  const build = async (useImages)=>{
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Panel de Comercio · Castilla y León';
   wb.created = new Date();
-
-  const summaryRows = getFilterSummaryRows();
   const usedSheetNames = new Set();
   const usedTableNames = new Set();
+  const jobs = [];
 
   tables.forEach(t=>{
     const sRows = t.summaryRows || summaryRows;
@@ -3220,8 +3391,12 @@ async function downloadExcelWorkbook(tables, filename){
       columns: header.map(h=>({ name: String(h) })),
       rows: dataRows
     });
-    // Gráfico como imagen, a la derecha de la tabla
-    if(t.image){
+    // Gráfico nativo: se enlaza a las celdas de la tabla (se inserta tras guardar el libro)
+    if(!useImages && t.chart){
+      jobs.push({ sheetName, headerRow:startRow, nCols:header.length, aoa:[header, ...dataRows], spec:t.chart });
+    }
+    // Plan B: gráfico como imagen, a la derecha de la tabla
+    if(useImages && t.image){
       const imgId = wb.addImage({ base64: t.image.data, extension: 'png' });
       ws.addImage(imgId, { tl:{ col: header.length + 1, row: Math.max(0, startRow-1) }, ext:{ width:t.image.w, height:t.image.h } });
     }
@@ -3257,13 +3432,28 @@ async function downloadExcelWorkbook(tables, filename){
     if(ws.getColumn(2).width < 34) ws.getColumn(2).width = 34;
   });
 
-  const buffer = await wb.xlsx.writeBuffer();
+  return { buffer: await wb.xlsx.writeBuffer(), jobs };
+  };
+
+  let out = await build(false);
+  let fallback = false;
+  if(out.jobs.length){
+    try{
+      out.buffer = await xlInjectCharts(out.buffer, out.jobs);
+    }catch(err){
+      console.error('No se pudieron crear los gráficos de Excel:', err);
+      out = await build(true);                  // plan B: imágenes
+      fallback = true;
+    }
+  }
+  const buffer = out.buffer;
   const blob = new Blob([buffer], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(()=> URL.revokeObjectURL(url), 2000);
+  if(fallback) alert('No se han podido crear los gráficos editables de Excel (falta una librería o no hay conexión). Se han incluido como imagen junto a sus datos.');
 }
 
 
@@ -4045,8 +4235,12 @@ function xlCollectTab(id, summaryRows, includeListado, includeCharts, kpiMap){
   };
   // Hoja con los datos de un gráfico (+ su imagen si se pidió)
   const addChart = (title, canvasId, firstName, valueName)=>{
-    const img = includeCharts ? xlChartImage(canvasId) : null;
-    add(title, xlChartToAOA(canvasId, firstName, valueName), undefined, img ? { image: img } : undefined);
+    const img = includeCharts ? xlChartImage(canvasId) : null;          // plan B
+    const spec = includeCharts ? xlChartSpec(canvasId, title) : null;   // gráfico nativo
+    const extra = {};
+    if(img) extra.image = img;
+    if(spec) extra.chart = spec;
+    add(title, xlChartToAOA(canvasId, firstName, valueName), undefined, extra);
   };
   const num = '#,##0', dec1 = '#,##0.0';
   // Hoja de indicadores: solo si se ha elegido alguna tarjeta de ese grupo
