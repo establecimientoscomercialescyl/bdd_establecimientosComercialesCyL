@@ -1615,6 +1615,29 @@ function cylMunSummary(){
   return _CYL_SUM;
 }
 
+/* Población TOTAL de Castilla y León y de cada provincia (hoja EST.GAL, todos los
+   municipios, tengan o no comercio y sin filtros). Es el denominador de la
+   densidad comercial. */
+let _CYL_POP = null, _CYL_POP_SRC = null;
+function cylPopulation(){
+  if(!DIST_DATA_ALL || !DIST_DATA_ALL.length) return null;
+  if(_CYL_POP_SRC === DIST_DATA_ALL) return _CYL_POP;
+  const byProv = {}; let tot = 0;
+  DIST_DATA_ALL.forEach(row=>{
+    const h = row.hab || 0, k = normalizeHeader(row.prov || '');
+    byProv[k] = (byProv[k]||0) + h; tot += h;
+  });
+  _CYL_POP_SRC = DIST_DATA_ALL;
+  _CYL_POP = { byProv, tot: tot>0 ? tot : null };
+  return _CYL_POP;
+}
+function provPopTotal(pi){
+  const p = cylPopulation();
+  if(!p) return null;
+  const v = p.byProv[normalizeHeader(DATA.provs[pi] || '')];
+  return v>0 ? v : null;
+}
+
 function renderKPIs(){
   const r = DATA.rows;
   const idx = FILTERED;
@@ -1632,12 +1655,30 @@ function renderKPIs(){
   let poblacion = 0;
   munSeen.forEach(mi=>{ poblacion += DATA.municipios[mi].h; });
 
-  const densidad = poblacion? (total/(poblacion/1000)) : null;
+  // Densidad: población total (todos los municipios) de las provincias filtradas,
+  // o de toda Castilla y León si no hay filtro de provincia.
+  let popDens = null, densFoot = 'comercios por 1.000 habitantes';
+  const popCyl = cylPopulation();
+  if(popCyl){
+    const provSel = getMultiSelected('provincia').map(Number);
+    if(provSel.length){
+      const parts = provSel.map(provPopTotal);
+      if(parts.every(v=>v!==null)){
+        popDens = parts.reduce((a,b)=>a+b,0);
+        densFoot = 'comercios por 1.000 hab. (población total de '+(provSel.length===1?'la provincia':'las provincias')+')';
+      }
+    } else if(popCyl.tot){
+      popDens = popCyl.tot;
+      densFoot = 'comercios por 1.000 hab. (población total de Castilla y León)';
+    }
+  }
+  if(popDens===null) popDens = poblacion; // sin datos de EST.GAL: método anterior
+  const densidad = popDens? (total/(popDens/1000)) : null;
   const habPorComercio = total? (poblacion/total) : null;
 
   const kpis = [
     {label:'Establecimientos (filtro)', value: fmt(total), foot: `de ${fmt(r.prov.length)} totales`, icon:'store', bg:'var(--blue-soft)', color:'var(--blue)'},
-    {label:'Densidad comercial', value: densidad!==null? densidad.toLocaleString('es-ES',{maximumFractionDigits:1}) : '—', foot:'comercios por 1.000 habitantes', icon:'grid', bg:'var(--teal-soft)', color:'var(--teal)'},
+    {label:'Densidad comercial', value: densidad!==null? densidad.toLocaleString('es-ES',{maximumFractionDigits:1}) : '—', foot:densFoot, icon:'grid', bg:'var(--teal-soft)', color:'var(--teal)'},
     {label:'Habitantes por comercio', value: habPorComercio!==null? fmt(Math.round(habPorComercio)) : '—', foot:'población representada / establecimientos', icon:'users', bg:'var(--indigo-soft)', color:'var(--indigo)'},
     {label:'Altas últimos 12 meses', value: fmt(altas12), foot:'sobre el conjunto filtrado', icon:'trend', bg:'var(--green-soft)', color:'var(--green)'},
     {label:'Con email o web', value: total? fmtPct(conContacto/total): '—', foot:'nivel de digitalización', icon:'mail', bg:'var(--orange-soft)', color:'var(--orange)'},
@@ -3078,11 +3119,13 @@ function estudioProvinciasStats(){
     let hab = 0;
     munSeen.forEach(mi=> hab += DATA.municipios[mi].h);
     const total = activos+bajas;
+    const popTot = provPopTotal(pi); // población total de la provincia (todos sus municipios)
+    const popDen = popTot || hab;    // si no hay datos de EST.GAL, método anterior
     return {
       pi,
       nombre: titleCase(DATA.provs[pi]),
-      total, activos, bajas, hab, conTelefono, conEmail, conWeb, alimCosm, ropaCalz,
-      densidad: hab? (total/(hab/1000)) : null,
+      total, activos, bajas, hab, popTot, conTelefono, conEmail, conWeb, alimCosm, ropaCalz,
+      densidad: popDen? (total/(popDen/1000)) : null,
       habPorComercio: total? (hab/total) : null
     };
   });
@@ -3092,7 +3135,10 @@ function estudioProvinciasStats(){
     conTelefono: acc.conTelefono+s.conTelefono, conEmail: acc.conEmail+s.conEmail,
     conWeb: acc.conWeb+s.conWeb, alimCosm: acc.alimCosm+s.alimCosm, ropaCalz: acc.ropaCalz+s.ropaCalz
   }), {total:0, activos:0, bajas:0, hab:0, conTelefono:0, conEmail:0, conWeb:0, alimCosm:0, ropaCalz:0});
-  totalRow.densidad = totalRow.hab? (totalRow.total/(totalRow.hab/1000)) : null;
+  const cylPop = cylPopulation();
+  totalRow.popTot = cylPop ? cylPop.tot : null; // población total de Castilla y León
+  const popDenCyl = totalRow.popTot || totalRow.hab;
+  totalRow.densidad = popDenCyl? (totalRow.total/(popDenCyl/1000)) : null;
   totalRow.habPorComercio = totalRow.total? (totalRow.hab/totalRow.total) : null;
 
   return { stats, totalRow };
