@@ -1960,8 +1960,8 @@ function renderSector(){
 }
 
 /* ---------- Categorías CT: qué significa cada una ---------- */
-const CT_DESC  = { 1:'Municipios de 1 a 2 establecimientos', 2:'Municipios de 3 a 5 establecimientos', 3:'Municipios de 6 a 20 establecimientos',
-                   4:'Municipios de 21 a 50 establecimientos', 5:'Municipios con más de 50 establecimientos' };
+const CT_DESC  = { 1:'Municipios con 1 a 2 establecimientos', 2:'Municipios con 3 a 5 establecimientos', 3:'Municipios con 6 a 20 establecimientos',
+                   4:'Municipios con 21 a 50 establecimientos', 5:'Municipios con más de 50 establecimientos' };
 const CT_SHORT = { 1:'1 a 2 estab.', 2:'3 a 5 estab.', 3:'6 a 20 estab.', 4:'21 a 50 estab.', 5:'más de 50 estab.' };
 function ctNum(label){ const m = String(label||'').match(/CT\D*(\d+)/i); return m ? Number(m[1]) : null; }
 function catDesc(label){ const n = ctNum(label); return (n!==null && CT_DESC[n]) ? CT_DESC[n] : ''; }
