@@ -505,6 +505,16 @@
     background:none; border:none; padding:12px 14px 12px 4px;
   }
   table.heatmap td.hm-empty{ color:var(--text-mute); font-weight:400; opacity:.5; }
+  /* Leyenda de las categorías CT */
+  .cat-legend-title{ font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-mute); margin-bottom:8px; }
+  .cat-legend-item{ display:flex; align-items:baseline; gap:8px; font-size:12px; color:var(--text-mute); line-height:1.35; }
+  .cat-legend-item b{ flex:none; min-width:38px; color:var(--text); font-weight:700; font-family:'JetBrains Mono',ui-monospace,monospace; font-size:11.5px; }
+  .cat-chart-row{ display:flex; gap:16px; flex:1; min-height:280px; align-items:stretch; }
+  .cat-chart-row .chart-wrap{ flex:1; min-width:0; }
+  .cat-legend-side{ flex:none; width:210px; align-self:center; display:flex; flex-direction:column; gap:7px; padding-left:14px; border-left:1px solid var(--border); }
+  .cat-legend-row{ margin-top:16px; padding-top:12px; border-top:1px dashed var(--border); }
+  .cat-legend-row .cat-legend-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:6px 24px; }
+  @media (max-width:760px){ .cat-chart-row{ flex-direction:column; } .cat-legend-side{ width:auto; align-self:stretch; border-left:0; padding-left:0; } }
   .heatmap-legend{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:11px; color:var(--text-mute); }
   .heatmap-legend-bar{ flex:1; max-width:220px; height:8px; border-radius:100px; background:linear-gradient(90deg, #22C55E, #F59E0B, #EF4444); }
   .heatmap-legend-bar.reverse{ background:linear-gradient(90deg, #EF4444, #F59E0B, #22C55E); }
@@ -910,7 +920,10 @@
     <div class="card">
       <h3>Categoría</h3>
       <p class="card-sub">Clasificación CT</p>
-      <div class="chart-wrap"><canvas id="chart-categoria"></canvas></div>
+      <div class="cat-chart-row">
+        <div class="chart-wrap"><canvas id="chart-categoria"></canvas></div>
+        <div class="cat-legend-side" id="cat-legend-side"></div>
+      </div>
     </div>
     <div class="card">
       <h3>Comercios vs. población</h3>
@@ -968,6 +981,7 @@
       <div class="heatmap-legend-bar"></div>
       <span>Peor abastecido</span>
     </div>
+    <div class="cat-legend-row" id="heatmap-cat-legend"></div>
   </div>
 
   <div class="section-label">Reparto por provincia y peor abastecidos</div>
@@ -1430,6 +1444,13 @@ function initMultiSelect(key, onChange){
       const checked = MULTI_STATE[key].has(val);
       row.innerHTML = `<input type="checkbox" ${checked?'checked':''} style="position:absolute;opacity:0;width:16px;height:16px;margin:0;pointer-events:none;"><span class="msel-check${checked?' is-checked':''}"></span><span class="msel-label"></span>`;
       row.querySelector('.msel-label').textContent = label;
+      if(key==='categoria' && catDesc(label)){
+        row.title = catDesc(label);
+        const sub = document.createElement('span');
+        sub.style.cssText = 'color:var(--text-mute);font-size:11px;margin-left:6px;';
+        sub.textContent = '· ' + catShort(label);
+        row.querySelector('.msel-label').appendChild(sub);
+      }
       const checkSpan = row.querySelector('.msel-check');
       row.querySelector('input').addEventListener('change', (e)=>{
         if(e.target.checked) MULTI_STATE[key].add(val); else MULTI_STATE[key].delete(val);
@@ -1938,6 +1959,21 @@ function renderSector(){
   });
 }
 
+/* ---------- Categorías CT: qué significa cada una ---------- */
+const CT_DESC  = { 1:'Municipios de 1 a 2 establecimientos', 2:'Municipios de 3 a 5 establecimientos', 3:'Municipios de 6 a 20 establecimientos',
+                   4:'Municipios de 21 a 50 establecimientos', 5:'Municipios con más de 50 establecimientos' };
+const CT_SHORT = { 1:'1 a 2 estab.', 2:'3 a 5 estab.', 3:'6 a 20 estab.', 4:'21 a 50 estab.', 5:'más de 50 estab.' };
+function ctNum(label){ const m = String(label||'').match(/CT\D*(\d+)/i); return m ? Number(m[1]) : null; }
+function catDesc(label){ const n = ctNum(label); return (n!==null && CT_DESC[n]) ? CT_DESC[n] : ''; }
+function catShort(label){ const n = ctNum(label); return (n!==null && CT_SHORT[n]) ? CT_SHORT[n] : ''; }
+function renderCatLegends(){
+  if(typeof DATA === 'undefined' || !DATA || !DATA.cats) return;
+  const items = DATA.cats.filter(c=> catDesc(c)).map(c=>`<div class="cat-legend-item"><b>${escapeHtml(String(c))}</b><span>${escapeHtml(catDesc(c))}</span></div>`);
+  const side = document.getElementById('cat-legend-side'), row = document.getElementById('heatmap-cat-legend');
+  if(side) side.innerHTML = items.length ? '<div class="cat-legend-title">Leyenda</div>' + items.join('') : '';
+  if(row)  row.innerHTML  = items.length ? '<div class="cat-legend-title">Leyenda de categorías</div><div class="cat-legend-grid">' + items.join('') + '</div>' : '';
+}
+
 function renderCategoria(){
   const r = DATA.rows;
   const counts = new Array(DATA.cats.length).fill(0);
@@ -1949,11 +1985,16 @@ function renderCategoria(){
       datasets:[{ data: counts, backgroundColor:'#F59E0B', borderRadius:6, maxBarThickness:30,
         datalabels: dlPlugin({ anchor:'end', align:'top', color:LABEL_COLOR(), font:{family:FONT_BODY,size:10.5,weight:'600'}, formatter:v=>fmt(v) }) }]},
     options: baseOpts({ layout:{ padding:{ top:22 } },
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{
+        title: ()=> '',
+        label: ctx=>{ const d = catDesc(ctx.label); return d ? `${ctx.label} (${d}): ${fmt(ctx.parsed.y)}` : `${ctx.label}: ${fmt(ctx.parsed.y)}`; }
+      } } },
       scales:{ x:{grid:{display:false},ticks:{color:TICK_COLOR(),font:{family:FONT_BODY,size:11}}}, y:{grid:{color:GRID_COLOR()},beginAtZero:true,ticks:{color:TICK_COLOR(),font:{family:FONT_BODY,size:11}}} } })
   });
 }
 
 function renderScatter(){
+  renderCatLegends();
   const r = DATA.rows;
   const munCounts = new Map(); // munIdx -> count dentro del filtro
   for(const i of FILTERED){
@@ -2533,7 +2574,7 @@ function renderHeatmap(){
   provOrder.forEach(pi=> html += `<th>${titleCase(DATA.provs[pi])}</th>`);
   html += '</tr></thead><tbody>';
   DATA.cats.forEach((cat,ci)=>{
-    html += `<tr><td class="hm-cat">${cat}</td>`;
+    html += `<tr><td class="hm-cat" title="${escapeHtml(catDesc(cat))}">${cat}</td>`;
     provOrder.forEach(pi=>{
       const v = values[ci][pi];
       if(v===null){
@@ -2547,6 +2588,7 @@ function renderHeatmap(){
   });
   html += '</tbody></table>';
   $('#heatmap-wrap').innerHTML = html;
+  renderCatLegends();
 }
 
 function renderPieProvincia(){
@@ -4304,6 +4346,12 @@ function xlCollectTab(id, summaryRows, includeListado, includeCharts, kpiMap){
     addChart('Resumen - Altas y bajas',   'chart-evolucion','Año');
     addChart('Resumen - Sectores',        'chart-sector','Sector','Nº de comercios');
     addChart('Resumen - Categoría',       'chart-categoria','Categoría','Nº de comercios');
+    { const ent = out[out.length-1];
+      if(ent && ent.title==='Resumen - Categoría'){
+        ent.aoa[0].push('Descripción');
+        for(let i=1;i<ent.aoa.length;i++) ent.aoa[i].push(catDesc(ent.aoa[i][0]));
+        if(ent.formats) ent.formats.push(null);
+      } }
     addChart('Resumen - Comercios vs pob','chart-scatter','Municipio');
     if(includeListado){
       const r = DATA.rows;
