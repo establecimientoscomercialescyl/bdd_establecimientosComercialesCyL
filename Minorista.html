@@ -351,10 +351,12 @@
   .table-scroll.table-scroll-sectores{ max-height:720px; }
   .table-compact thead th{ padding:7px 14px; }
   .table-compact tbody td{ padding:5px 14px; }
-  @media (max-width:900px){
-    .table-scroll-sectores{ max-height:520px; }
-    .table-scroll.table-scroll-sectores{ max-height:520px; }
-  }
+  /* Sector × provincia: entera de una vez, sin desplazamiento interior. */
+  .table-scroll.table-scroll-sectores{ max-height:none; }
+  .table-scroll-sectores thead th{ padding:7px 6px; white-space:normal; vertical-align:bottom; letter-spacing:0; }
+  .table-scroll-sectores tbody td{ padding:4px 6px; }
+  .table-scroll-sectores tbody td:first-child{ white-space:normal; max-width:none; padding-left:12px; }
+  .sector-ico{ display:inline-block; width:1.7em; }
   thead th.sortable{ cursor:pointer; user-select:none; }
   thead th.sortable:hover{ color:var(--text); }
   thead th.sortable .sort-arrow{ display:inline-block; width:12px; opacity:.6; }
@@ -2986,6 +2988,25 @@ function estudioSectorProvinciaStats(){
   };
 }
 
+/* Icono de cada sector según palabras de su nombre (sin tildes, en mayúsculas).
+   Manda la primera coincidencia; si no hay ninguna, sale una tienda. */
+const SECTOR_ICONOS = [
+  [/DEPORT/,'⚽'], [/CARNIC|CHARCUT/,'🥩'], [/PESCAD/,'🐟'], [/FRUT|VERDUR/,'🍎'],
+  [/PANAD|CONFIT|PASTEL/,'🥖'], [/SUPERMERC|ALIMENTA/,'🛒'], [/BEBIDA|BODEGA|VINO/,'🍷'],
+  [/ESTANCO|TABAC/,'🚬'], [/FARMAC|PARAFARM/,'💊'], [/COSMET|PERFUM|DROGUER/,'🧴'], [/OPTIC/,'👓'], [/ORTOP/,'🦽'],
+  [/CALZADO|ZAPAT/,'👞'], [/VESTIR|ROPA|TEXTIL|MODA|CONFECC/,'👕'], [/JOYER|RELOJ|BISUT/,'💍'],
+  [/MUEBLE|DECORAC|HOGAR/,'🛋️'], [/ELECTRODOM|ELECTRIC/,'🔌'], [/INFORMAT|ORDENADOR/,'💻'], [/TELEFON|TELECOM/,'📱'],
+  [/FERRETER|BRICOL/,'🔨'], [/CONSTRUC|SANEAM/,'🧱'], [/LIBRER|PAPELER|PRENSA|QUIOSCO|KIOSCO/,'📚'],
+  [/JUGUET/,'🧸'], [/FLOR|PLANTA|JARDIN/,'💐'], [/MASCOT|ANIMAL|VETERIN/,'🐾'], [/VEHIC|AUTOMOV|MOTO/,'🚗'],
+  [/CARBUR|COMBUST|GASOLIN/,'⛽'], [/FOTOG/,'📷'], [/MUSIC|DISCO/,'🎵'], [/REGALO|SOUVENIR|ARTESAN/,'🎁'],
+  [/AGRAR|AGRIC|GANADER/,'🚜'], [/SEGUNDA MANO|ANTIGUED/,'🏺'], [/BAZAR|VARIOS|OTROS/,'🛍️']
+];
+function sectorIcono(name){
+  const n = normalizeHeader(name).toUpperCase();
+  const hit = SECTOR_ICONOS.find(([re])=>re.test(n));
+  return hit ? hit[1] : '🏪';
+}
+
 function renderEstudioSectores(){
   const { provNames, sectorNames, sectorIdx, matrix, rowTotals, colTotals, grandTotal } = estudioSectorProvinciaStats();
   const highlightBg = 'background:var(--blue-soft);';
@@ -3003,7 +3024,7 @@ function renderEstudioSectores(){
   const body = $('#estudio-sectores-body');
   const rowsHtml = sectorNames.map((name,ri)=>`
     <tr>
-      <td style="font-weight:700; font-size:14px; ${highlightBg} cursor:pointer;" data-sector="${sectorIdx[ri]}" title="Ver mapa del sector ${escapeHtml(titleCase(name))}">${escapeHtml(name)}</td>
+      <td style="font-weight:700; font-size:14px; ${highlightBg} cursor:pointer;" data-sector="${sectorIdx[ri]}" title="Ver mapa del sector ${escapeHtml(titleCase(name))}"><span class="sector-ico" aria-hidden="true">${sectorIcono(name)}</span>${escapeHtml(name)}</td>
       ${matrix[ri].map(v=>`<td style="${heatRangeColor(v, heatMin, heatMax, '34,197,94')}">${fmt(v)}</td>`).join('')}
       <td style="font-weight:700; ${highlightBg}">${fmt(rowTotals[ri])}</td>
     </tr>
