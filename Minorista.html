@@ -892,9 +892,10 @@
 
   <div class="section-label">Territorio y actividad</div>
   <div class="grid-2">
-    <div class="card">
-      <h3>Establecimientos por provincia</h3>
+    <div class="card" style="position:relative;">
+      <h3 style="padding-right:150px;">Establecimientos por provincia</h3>
       <p class="card-sub">Nº de comercios según los filtros aplicados</p>
+      <button type="button" class="btn btn-outline" id="btn-prov-order" data-html2canvas-ignore="true" style="position:absolute; top:10px; right:12px; font-size:11.5px; padding:5px 10px;">Ordenar A-Z</button>
       <div class="chart-wrap"><canvas id="chart-provincia"></canvas></div>
     </div>
     <div class="card">
@@ -1876,11 +1877,27 @@ function baseOpts(extra){
   }, extra||{});
 }
 
+/* Orden del gráfico por provincia: false = de mayor a menor, true = alfabético.
+   Se recuerda en este navegador. */
+let PROV_ORDEN_AZ = false;
+try{ PROV_ORDEN_AZ = localStorage.getItem('panel-comercio-cyl-orden-prov')==='az'; }catch(e){}
+function pintarBotonOrdenProv(){
+  $('#btn-prov-order').textContent = PROV_ORDEN_AZ ? 'Ordenar de mayor a menor' : 'Ordenar A-Z';
+}
+$('#btn-prov-order').addEventListener('click', ()=>{
+  PROV_ORDEN_AZ = !PROV_ORDEN_AZ;
+  try{ localStorage.setItem('panel-comercio-cyl-orden-prov', PROV_ORDEN_AZ?'az':'num'); }catch(e){}
+  renderProvincia();
+});
+
 function renderProvincia(){
   const r = DATA.rows;
   const counts = new Array(DATA.provs.length).fill(0);
   for(const i of FILTERED) counts[r.prov[i]]++;
-  const order = DATA.provs.map((p,i)=>i).sort((a,b)=>counts[b]-counts[a]);
+  const order = DATA.provs.map((p,i)=>i).sort(PROV_ORDEN_AZ
+    ? (a,b)=>sortCmp(DATA.provs[a], DATA.provs[b], 1)
+    : (a,b)=>counts[b]-counts[a]);
+  pintarBotonOrdenProv();
   destroyChart('provincia');
   charts.provincia = new Chart($('#chart-provincia'), {
     type:'bar',
