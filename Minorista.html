@@ -384,6 +384,9 @@
   }
   .comp-bar-wrap.a .comp-bar{ background:linear-gradient(90deg, #60A5FA, var(--blue)); justify-content:flex-end; padding-right:10px; }
   .comp-bar-wrap.b .comp-bar{ background:linear-gradient(90deg, var(--pink), #F472B6); justify-content:flex-start; padding-left:10px; }
+  .comp-side{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .comp-side .comp-bar-wrap{ flex:1; min-width:0; }
+  .comp-arrow{ width:20px; height:20px; flex:none; }
   .comp-bar-empty{ font-size:12px; color:var(--text-mute); padding:0 10px; }
   .dist-map-legend{
     display:flex; flex-wrap:wrap; gap:14px; padding:8px 14px; font-size:11.5px; color:var(--text-mute);
@@ -1960,8 +1963,8 @@ function renderSector(){
 }
 
 /* ---------- Categorías CT: qué significa cada una ---------- */
-const CT_DESC  = { 1:'Municipios con 1 a 2 establecimientos', 2:'Municipios con 3 a 5 establecimientos', 3:'Municipios con 6 a 20 establecimientos',
-                   4:'Municipios con 21 a 50 establecimientos', 5:'Municipios con más de 50 establecimientos' };
+const CT_DESC  = { 1:'Municipios de 1 a 2 establecimientos', 2:'Municipios de 3 a 5 establecimientos', 3:'Municipios de 6 a 20 establecimientos',
+                   4:'Municipios de 21 a 50 establecimientos', 5:'Municipios con más de 50 establecimientos' };
 const CT_SHORT = { 1:'1 a 2 estab.', 2:'3 a 5 estab.', 3:'6 a 20 estab.', 4:'21 a 50 estab.', 5:'más de 50 estab.' };
 function ctNum(label){ const m = String(label||'').match(/CT\D*(\d+)/i); return m ? Number(m[1]) : null; }
 function catDesc(label){ const n = ctNum(label); return (n!==null && CT_DESC[n]) ? CT_DESC[n] : ''; }
@@ -3074,6 +3077,15 @@ const COMPARATIVA_METRICS = [
   { key:'pctRopaCalz',     label:'% Prendas de vestir y calzado sobre el total', fmt:(v)=> fmtDec(v,2)+'%' },
 ];
 
+/* gana: true = flecha arriba verde, false = flecha abajo roja, null = hueco. */
+function compArrow(gana){
+  if(gana===null) return '<span class="comp-arrow"></span>';
+  const txt = gana ? 'Gana' : 'Pierde';
+  const color = gana ? '#16A34A' : '#DC2626';
+  const d = gana ? 'M12 3l9 10h-5v8H8v-8H3z' : 'M12 21l-9-10h5V3h8v8h5z';
+  return `<svg class="comp-arrow" viewBox="0 0 24 24" role="img" aria-label="${txt}"><title>${txt}</title><path fill="${color}" d="${d}"/></svg>`;
+}
+
 function renderComparativa(){
   ensureComparativaOptions();
   const { stats, totalRow } = estudioProvinciasStats();
@@ -3107,11 +3119,16 @@ function renderComparativa(){
     const barB = vb!==null
       ? `<div class="comp-bar" style="width:${wb}%">${m.fmt(vb)}</div>`
       : `<span class="comp-bar-empty">—</span>`;
+    // Flecha verde al que gana y roja al que pierde. Se comparan los valores
+    // tal como se muestran: en empate o sin dato queda el hueco, sin flecha.
+    const hayDatos = va!==null && va!==undefined && vb!==null && vb!==undefined;
+    const empate = !hayDatos || m.fmt(va)===m.fmt(vb);
+    const ganaA = !empate && (m.invert ? va<vb : va>vb);
     return `
       <div class="comp-row">
-        <div class="comp-bar-wrap a">${barA}</div>
+        <div class="comp-side">${compArrow(empate? null : ganaA)}<div class="comp-bar-wrap a">${barA}</div></div>
         <div class="comp-row-label">${escapeHtml(m.label)}${m.invert? ' <span title="Cuanto menor, mejor: la barra más ancha es el valor más bajo" style="cursor:help;">▾</span>' : ''}</div>
-        <div class="comp-bar-wrap b">${barB}</div>
+        <div class="comp-side"><div class="comp-bar-wrap b">${barB}</div>${compArrow(empate? null : !ganaA)}</div>
       </div>
     `;
   }).join('');
