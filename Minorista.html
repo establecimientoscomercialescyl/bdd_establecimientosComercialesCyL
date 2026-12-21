@@ -911,7 +911,7 @@
   <div class="grid-2">
     <div class="card">
       <h3>Altas y bajas por año</h3>
-      <p class="card-sub">Movimiento del registro desde la primera fecha disponible</p>
+      <p class="card-sub">Movimiento del registro desde 2022</p>
       <div class="chart-wrap"><canvas id="chart-evolucion"></canvas></div>
     </div>
     <div class="card">
@@ -1946,7 +1946,8 @@ function renderEvolucion(){
       modiByYear.set(y, (modiByYear.get(y)||0)+1);
     }
   }
-  const years = Array.from(new Set([...altasByYear.keys(), ...bajasByYear.keys(), ...modiByYear.keys()])).sort();
+  // El gráfico empieza en 2022; los años anteriores no se muestran.
+  const years = Array.from(new Set([...altasByYear.keys(), ...bajasByYear.keys(), ...modiByYear.keys()])).filter(y=>y>=2022).sort();
   destroyChart('evolucion');
   charts.evolucion = new Chart($('#chart-evolucion'), {
     type:'bar',
